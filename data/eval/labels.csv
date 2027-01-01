@@ -1,0 +1,238 @@
+eval_id,split,block,supplier_id,supplier_part_id,true_unspsc,expected_rules,near_miss_for,note
+A-PEN-01,tuning,PEN,QSO,QS-PEN-01,44121704,,,
+A-PEN-02,tuning,PEN,QSO,QS-PEN-02,44121704,,,
+A-PEN-03,tuning,PEN,QSO,QS-PEN-03,44121701,,,
+A-PEN-04,tuning,PEN,QSO,QS-PEN-04,44121701,,,
+A-PEN-05,tuning,PEN,QSO,QS-PEN-05,44121708,,,
+A-PEN-06,tuning,PEN,QSO,QS-PEN-06,44121716,,,
+A-PEN-07,tuning,PEN,QSO,QS-PEN-07,44121705,,,
+A-PEN-08,tuning,PEN,QSO,QS-PEN-08,44121706,,,
+A-PEN-09,tuning,PEN,QSO,QS-PEN-09,44121704,price_outlier,,price of a box of 12 entered on a single-pen line
+A-PEN-10,tuning,PEN,QSO,QS-PEN-10,44121704,,price_outlier;uom_pack_conflict,"box price on a BX line: consistent, and in its own peer group"
+A-PEN-11,tuning,PEN,QSO,QS-PEN-11,44121704,,price_outlier,"expensive, but the price is right for this pen"
+B-PEN-01,test,PEN,QSO,QS-PEN-01,44121704,,,
+B-PEN-02,test,PEN,QSO,QS-PEN-02,44121704,,,
+B-PEN-03,test,PEN,QSO,QS-PEN-03,44121701,,,
+B-PEN-04,test,PEN,QSO,QS-PEN-04,44121708,,,
+B-PEN-05,test,PEN,QSO,QS-PEN-05,44121716,,,
+B-PEN-06,test,PEN,QSO,QS-PEN-06,44121705,,,
+B-PEN-07,test,PEN,QSO,QS-PEN-07,44121706,,,
+B-PEN-08,test,PEN,QSO,QS-PEN-08,44121701,,,
+B-PEN-09,test,PEN,QSO,QS-PEN-09,44121716,price_outlier,,price of a pack of 12 entered on a single-highlighter line
+B-PEN-10,test,PEN,QSO,QS-PEN-10,44121708,,price_outlier;uom_pack_conflict,"pack price on a PK line: consistent, and in its own peer group"
+B-PEN-11,test,PEN,QSO,QS-PEN-11,44121701,,price_outlier,"expensive, but the price is right for this pen"
+A-DSK-01,tuning,DSK,QSO,QS-DSK-01,44121615,,,
+A-DSK-02,tuning,DSK,QSO,QS-DSK-02,44121615,,,
+A-DSK-03,tuning,DSK,QSO,QS-DSK-03,44121618,,,
+A-DSK-04,tuning,DSK,QSO,QS-DSK-04,44121605,,,
+A-DSK-05,tuning,DSK,QSO,QS-DSK-05,44121613,,,
+A-DSK-06,tuning,DSK,QSO,QS-DSK-06,44121619,,,
+A-DSK-07,tuning,DSK,QSO,QS-DSK-07,44121618,,,
+A-DSK-08,tuning,DSK,QSO,QS-DSK-08,44121615,,price_outlier,"heavy-duty model, correctly priced"
+A-DSK-09,tuning,DSK,QSO,QS-DSK-09,44121605,price_outlier,,decimal slip: should be 6.40
+B-DSK-01,test,DSK,QSO,QS-DSK-01,44121615,,,
+B-DSK-02,test,DSK,QSO,QS-DSK-02,44121615,,,
+B-DSK-03,test,DSK,QSO,QS-DSK-03,44121618,,,
+B-DSK-04,test,DSK,QSO,QS-DSK-04,44121605,,,
+B-DSK-05,test,DSK,QSO,QS-DSK-05,44121613,,,
+B-DSK-06,test,DSK,QSO,QS-DSK-06,44121619,,,
+B-DSK-07,test,DSK,QSO,QS-DSK-07,44121619,,price_outlier,"electric model, correctly priced"
+B-DSK-08,test,DSK,QSO,QS-DSK-08,44121615,price_outlier,,extra zero: should be 7.90
+B-DSK-09,test,DSK,QSO,QS-DSK-09,44121618,,,
+A-PAP-01,test,PAP,QSO,QS-PAP-01,14111507,,,
+A-PAP-02,test,PAP,QSO,QS-PAP-02,14111507,,,
+A-PAP-03,test,PAP,QSO,QS-PAP-03,14111525,,,
+A-PAP-04,test,PAP,QSO,QS-PAP-04,14111525,,,
+A-PAP-05,test,PAP,QSO,QS-PAP-05,14111507,,,
+A-PAP-06,test,PAP,QSO,QS-PAP-06,14111507,,,
+A-PAP-07,test,PAP,QSO,QS-PAP-07,14111507,price_outlier,,price of a case of 10 reams entered on a ream line
+A-PAP-08,test,PAP,QSO,QS-PAP-08,14111507,,price_outlier;uom_pack_conflict,case price on a CS line: consistent
+B-PAP-01,tuning,PAP,QSO,QS-PAP-01,14111507,,,
+B-PAP-02,tuning,PAP,QSO,QS-PAP-02,14111507,,,
+B-PAP-03,tuning,PAP,QSO,QS-PAP-03,14111525,,,
+B-PAP-04,tuning,PAP,QSO,QS-PAP-04,14111525,,,
+B-PAP-05,tuning,PAP,QSO,QS-PAP-05,14111507,,,
+B-PAP-06,tuning,PAP,QSO,QS-PAP-06,14111507,,price_outlier,tabloid paper costs more; correctly priced
+B-PAP-07,tuning,PAP,QSO,QS-PAP-07,14111507,price_outlier,,decimal slip: should be 5.40
+B-PAP-08,tuning,PAP,QSO,QS-PAP-08,14111507,,price_outlier;uom_pack_conflict,box price on a BX line: consistent
+A-PER-01,test,PER,NVT,NV-PER-01,43211708,,,
+A-PER-02,test,PER,NVT,NV-PER-02,43211708,,,
+A-PER-03,test,PER,NVT,NV-PER-03,43211706,,,
+A-PER-04,test,PER,NVT,NV-PER-04,43211706,,,
+A-PER-05,test,PER,NVT,NV-PER-05,43211719,,,
+A-PER-06,test,PER,NVT,NV-PER-06,43211708,,,
+A-PER-07,test,PER,NVT,NV-PER-07,43211711,,price_outlier,a scanner shares a class with mice; correctly priced
+A-PER-08,test,PER,NVT,NV-PER-08,43211708,price_outlier,,typo: should be 12.90
+B-PER-01,tuning,PER,NVT,NV-PER-01,43211708,,,
+B-PER-02,tuning,PER,NVT,NV-PER-02,43211708,,,
+B-PER-03,tuning,PER,NVT,NV-PER-03,43211706,,,
+B-PER-04,tuning,PER,NVT,NV-PER-04,43211706,,,
+B-PER-05,tuning,PER,NVT,NV-PER-05,43211719,,,
+B-PER-06,tuning,PER,NVT,NV-PER-06,43211706,,,
+B-PER-07,tuning,PER,NVT,NV-PER-07,43211711,,price_outlier,a scanner shares a class with mice; correctly priced
+B-PER-08,tuning,PER,NVT,NV-PER-08,43211706,price_outlier,,entered as 0.59 instead of 59.00
+A-DSP-01,test,DSP,NVT,NV-DSP-01,43211902,,,
+A-DSP-02,test,DSP,NVT,NV-DSP-02,43211902,,,
+A-DSP-03,test,DSP,NVT,NV-DSP-03,43211903,,,
+A-DSP-04,test,DSP,NVT,NV-DSP-04,43211902,,,
+A-DSP-05,test,DSP,NVT,NV-DSP-05,43211902,,,
+A-DSP-06,test,DSP,NVT,NV-DSP-06,43211902,,price_outlier,"large monitor, correctly priced"
+B-DSP-01,tuning,DSP,NVT,NV-DSP-01,43211902,,,
+B-DSP-02,tuning,DSP,NVT,NV-DSP-02,43211902,,price_outlier,"large 4K monitor, correctly priced"
+B-DSP-03,tuning,DSP,NVT,NV-DSP-03,43211903,,,
+B-DSP-04,tuning,DSP,NVT,NV-DSP-04,43211902,,,
+B-DSP-05,tuning,DSP,NVT,NV-DSP-05,43211902,,,
+B-DSP-06,tuning,DSP,NVT,NV-DSP-06,43211902,price_outlier,,extra zero: should be 139.00
+A-CMP-01,test,CMP,NVT,NV-CMP-01,43211503,,,
+A-CMP-02,test,CMP,NVT,NV-CMP-02,43211503,,,
+A-CMP-03,test,CMP,NVT,NV-CMP-03,43211507,,,
+A-CMP-04,test,CMP,NVT,NV-CMP-04,43211509,,,
+A-CMP-05,test,CMP,NVT,NV-CMP-05,43211503,,price_outlier,"workstation, correctly priced"
+B-CMP-01,tuning,CMP,NVT,NV-CMP-01,43211503,,,
+B-CMP-02,tuning,CMP,NVT,NV-CMP-02,43211507,,,
+B-CMP-03,tuning,CMP,NVT,NV-CMP-03,43211509,,,
+B-CMP-04,tuning,CMP,NVT,NV-CMP-04,43211503,,,
+B-CMP-05,tuning,CMP,NVT,NV-CMP-05,43211509,,price_outlier,"rugged model, correctly priced"
+A-CLN-01,tuning,CLN,BKI,BK-CLN-01,47131805,,,
+A-CLN-02,tuning,CLN,BKI,BK-CLN-02,47131824,,,
+A-CLN-03,tuning,CLN,BKI,BK-CLN-03,47131803,,,
+A-CLN-04,tuning,CLN,BKI,BK-CLN-04,47131829,,,
+A-CLN-05,tuning,CLN,BKI,BK-CLN-05,47131821,,,
+A-CLN-06,tuning,CLN,BKI,BK-CLN-06,47131824,,,
+A-CLN-07,tuning,CLN,BKI,BK-CLN-07,47131803,price_outlier,,price of a case of 12 entered on a bottle line
+B-CLN-01,test,CLN,BKI,BK-CLN-01,47131805,,,
+B-CLN-02,test,CLN,BKI,BK-CLN-02,47131824,,,
+B-CLN-03,test,CLN,BKI,BK-CLN-03,47131803,,,
+B-CLN-04,test,CLN,BKI,BK-CLN-04,47131829,,,
+B-CLN-05,test,CLN,BKI,BK-CLN-05,47131821,,,
+B-CLN-06,test,CLN,BKI,BK-CLN-06,47131805,,,
+B-CLN-07,test,CLN,BKI,BK-CLN-07,47131824,price_outlier,,decimal slip: should be 4.10
+A-SAF-01,tuning,SAF,BKI,BK-SAF-01,46181804,,,
+A-SAF-02,tuning,SAF,BKI,BK-SAF-02,46181500,,,
+A-SAF-03,tuning,SAF,BKI,BK-SAF-03,46181500,,,
+A-SAF-04,tuning,SAF,BKI,BK-SAF-04,46181804,price_outlier,,extra digit: should be 6.40; fewer than 5 comparable items
+B-SAF-01,test,SAF,BKI,BK-SAF-01,46181804,,,
+B-SAF-02,test,SAF,BKI,BK-SAF-02,46181500,,,
+B-SAF-03,test,SAF,BKI,BK-SAF-03,46181500,,,
+B-SAF-04,test,SAF,BKI,BK-SAF-04,46181500,price_outlier,,typo: should be 8.90; fewer than 5 comparable items
+A-REQ-01,tuning,REQ,QSO,QS-REQ-01,44122105,required_blank,,blank price
+A-REQ-02,tuning,REQ,QSO,QS-REQ-02,44122104,required_blank,,blank description
+A-REQ-03,tuning,REQ,QSO,QS-REQ-03,44122101,required_blank,,blank unit of measure
+A-REQ-04,tuning,REQ,QSO,QS-REQ-04,44122104,required_blank,,blank supplier name
+A-PRC-01,test,PRC,QSO,QS-PRC-01,44122107,price_not_positive,,zero price
+A-PRC-02,test,PRC,QSO,QS-PRC-02,44122105,price_not_positive,,comma as the decimal separator
+A-PRC-03,test,PRC,QSO,QS-PRC-03,44122104,price_not_positive,,currency symbol in the price
+A-CUR-01,tuning,CUR,QSO,QS-CUR-01,44122107,currency_malformed,,
+A-CUR-02,tuning,CUR,QSO,QS-CUR-02,44122101,,currency_malformed,a lower-case ISO code is still valid
+A-CUR-03,tuning,CUR,QSO,QS-CUR-03,44122105,currency_malformed,,
+B-REQ-01,test,REQ,QSO,QS-REQ-01,44122105,required_blank,,blank price
+B-REQ-02,test,REQ,QSO,QS-REQ-02,44121613,required_blank,,blank description
+B-REQ-03,test,REQ,QSO,QS-REQ-03,44122104,required_blank,,blank unit of measure
+B-REQ-04,test,REQ,QSO,,44122101,required_blank,,blank supplier part ID
+B-PRC-01,tuning,PRC,QSO,QS-PRC-01,44122107,price_not_positive,,negative price
+B-PRC-02,tuning,PRC,QSO,QS-PRC-02,44122105,price_not_positive,,currency code in the price
+B-PRC-03,tuning,PRC,QSO,QS-PRC-03,44122104,price_not_positive,,text instead of a price
+B-CUR-01,test,CUR,QSO,QS-CUR-01,44122107,currency_malformed,,
+B-CUR-02,test,CUR,QSO,QS-CUR-02,44122105,currency_malformed,,
+B-CUR-03,test,CUR,QSO,QS-CUR-03,44122101,,currency_malformed,mixed-case ISO code is still valid
+A-DUP-01,tuning,DUP,QSO,QS-7001,44121708,,,
+A-DUP-02,tuning,DUP,QSO,QS-7001,44121708,duplicate_key,,exact repeat of A-DUP-01
+A-DUP-03,tuning,DUP,QSO,QS-7002,44121716,,,
+A-DUP-04,tuning,DUP,QSO,QS-7002,44121716,duplicate_key,,"same supplier and part ID as A-DUP-03, with a changed price"
+A-DUP-05,tuning,DUP,QSO,QS-7003,44121618,,,
+A-DUP-06,tuning,DUP,BKI,QS-7003,44121618,,duplicate_key,a different supplier using the same part ID is not a duplicate
+A-MFR-01,tuning,MFR,QSO,QS-MFR-01,44121615,duplicate_manufacturer_part,,same supplier and manufacturer part as A-DSK-01 under another part ID
+A-MFR-02,tuning,MFR,QSO,QS-MFR-02,44121605,duplicate_manufacturer_part,,same supplier and manufacturer part as A-DSK-04 under another part ID
+A-MFR-03,tuning,MFR,NVT,NV-MFR-03,44121613,,duplicate_manufacturer_part,another supplier selling the same manufacturer part is normal
+A-MFR-04,tuning,MFR,QSO,QS-MFR-04,44121618,,duplicate_manufacturer_part,same manufacturer part number as A-DSK-07 but a different manufacturer
+B-DUP-01,test,DUP,QSO,QS-8001,44121708,,,
+B-DUP-02,test,DUP,QSO,QS-8001,44121708,duplicate_key,,exact repeat of B-DUP-01
+B-DUP-03,test,DUP,QSO,QS-8002,44121705,,,
+B-DUP-04,test,DUP,QSO,QS-8002,44121705,duplicate_key,,"same supplier and part ID as B-DUP-03, reworded and repriced"
+B-DUP-05,test,DUP,QSO,QS-8003,44121618,,,
+B-DUP-06,test,DUP,NVT,QS-8003,44121618,,duplicate_key,a different supplier using the same part ID is not a duplicate
+B-MFR-01,test,MFR,QSO,QS-MFR-01,44121615,duplicate_manufacturer_part,,same supplier and manufacturer part as B-DSK-01 under another part ID
+B-MFR-02,test,MFR,QSO,QS-MFR-02,44121613,duplicate_manufacturer_part,,same supplier and manufacturer part as B-DSK-05 under another part ID
+B-MFR-03,test,MFR,BKI,BK-MFR-03,44121605,,duplicate_manufacturer_part,another supplier selling the same manufacturer part is normal
+B-MFR-04,test,MFR,QSO,QS-MFR-04,44121619,,duplicate_manufacturer_part,same manufacturer part number as B-DSK-06 but a different manufacturer
+A-UOM-01,test,UOM,NVT,NV-UOM-01,44103105,uom_not_accepted,,
+A-UOM-02,test,UOM,NVT,NV-UOM-02,44103103,uom_not_accepted,,
+A-UOM-03,test,UOM,QSO,QS-UOM-03,44122107,uom_not_accepted,,BOX instead of BX
+A-UOM-04,test,UOM,NVT,NV-UOM-04,44103105,,uom_not_accepted,lower-case EA is accepted
+A-PCK-01,test,PCK,QSO,QS-PCK-01,44121704,uom_pack_conflict,,"a pack of 12 listed as EA; the price fits the pack, so the UOM is what's wrong"
+A-PCK-02,test,PCK,QSO,QS-PCK-02,44122101,uom_pack_conflict,,
+A-PCK-03,test,PCK,QSO,QS-PCK-03,44121605,uom_pack_conflict,,BX is a pack unit but the description says each
+A-PCK-04,test,PCK,QSO,QS-PCK-04,44121708,uom_pack_conflict,,a set of 4 listed as EA; should be ST
+A-PCK-05,test,PCK,QSO,QS-PCK-05,44121618,,uom_pack_conflict,"12 inch is a size, not a pack"
+A-PCK-06,test,PCK,QSO,QS-PCK-06,44121701,,uom_pack_conflict,"pack described, UOM is PK"
+A-PCK-07,test,PCK,QSO,QS-PCK-07,44121605,,uom_pack_conflict,"1 inch core is a size, not a pack"
+B-UOM-01,tuning,UOM,NVT,NV-UOM-01,44103103,uom_not_accepted,,
+B-UOM-02,tuning,UOM,NVT,NV-UOM-02,44103105,uom_not_accepted,,
+B-UOM-03,tuning,UOM,QSO,QS-UOM-03,14111507,uom_not_accepted,,REAM instead of RM
+B-UOM-04,tuning,UOM,NVT,NV-UOM-04,44103103,,uom_not_accepted,mixed-case EA is accepted
+B-PCK-01,tuning,PCK,QSO,QS-PCK-01,44121716,uom_pack_conflict,,
+B-PCK-02,tuning,PCK,QSO,QS-PCK-02,44122104,uom_pack_conflict,,
+B-PCK-03,tuning,PCK,QSO,QS-PCK-03,44121615,uom_pack_conflict,,PK is a pack unit but the description says each
+B-PCK-04,tuning,PCK,QSO,QS-PCK-04,44121706,uom_pack_conflict,,a dozen listed as EA; should be DZ
+B-PCK-05,tuning,PCK,QSO,QS-PCK-05,44121618,,uom_pack_conflict,"5 inch is a size, not a pack"
+B-PCK-06,tuning,PCK,QSO,QS-PCK-06,44121704,,uom_pack_conflict,"box described, UOM is BX"
+B-PCK-07,tuning,PCK,QSO,QS-PCK-07,44121619,,uom_pack_conflict,says each and UOM is EA
+A-UNS-01,tuning,UNS,NVT,NV-UNS-01,43211708,unspsc_missing,,"a mouse, described without the word"
+A-UNS-02,tuning,UNS,NVT,NV-UNS-02,43211902,unspsc_malformed,,"a monitor, described as a screen"
+A-UNS-03,tuning,UNS,NVT,NV-UNS-03,44103103,unspsc_not_on_list,,"toner, described without the word"
+A-UNS-04,tuning,UNS,QSO,QS-UNS-04,44121704,unspsc_not_on_list,,"a ballpoint pen, described without the word"
+A-UNS-05,tuning,UNS,NVT,NV-UNS-05,43222640,unspsc_not_on_list,,
+A-UNS-06,tuning,UNS,NVT,NV-UNS-06,43201830,unspsc_missing,,
+A-UNS-07,tuning,UNS,NVT,NV-UNS-07,43222612,unspsc_malformed,,
+A-UNS-08,tuning,UNS,BKI,BK-UNS-08,27111700,unspsc_not_on_list,,
+A-UNS-09,tuning,UNS,BKI,BK-UNS-09,47131805,unspsc_not_on_list,,"a general purpose cleaner, described as a spray"
+A-UNS-10,tuning,UNS,BKI,BK-UNS-10,39101600,unspsc_missing,,"a lamp (bulb), described as a tube"
+A-UNS-11,tuning,UNS,QSO,QS-UNS-11,44122105,unspsc_not_on_list,,
+A-UNS-12,tuning,UNS,NVT,NV-UNS-12,43211503,unspsc_malformed,,
+A-UNS-13,tuning,UNS,QSO,QS-UNS-13,none,unspsc_not_on_list,,no code on the accepted list fits
+A-UNS-14,tuning,UNS,NVT,NV-UNS-14,none,unspsc_not_on_list,,"an accessory, not a mouse: no code fits"
+A-UNS-15,tuning,UNS,NVT,NV-UNS-15,none,unspsc_missing,,"a mount, not a monitor: no code fits"
+A-UNS-16,tuning,UNS,BKI,BK-UNS-16,none,unspsc_not_on_list,,no code on the accepted list fits
+A-UNS-17,tuning,UNS,QSO,QS-UNS-17,none,unspsc_not_on_list,,no code on the accepted list fits
+A-UNS-18,tuning,UNS,NVT,NV-UNS-18,none,unspsc_not_on_list,,no code on the accepted list fits
+A-UNS-19,tuning,UNS,BKI,BK-UNS-19,none,unspsc_not_on_list,,no code on the accepted list fits
+A-UNS-20,tuning,UNS,QSO,QS-UNS-20,none,unspsc_not_on_list,,"a light fixture, not a lamp (bulb): no code fits"
+B-UNS-01,test,UNS,NVT,NV-UNS-01,43211708,unspsc_missing,,
+B-UNS-02,test,UNS,NVT,NV-UNS-02,43211902,unspsc_not_on_list,,
+B-UNS-03,test,UNS,NVT,NV-UNS-03,44103103,unspsc_malformed,,
+B-UNS-04,test,UNS,QSO,QS-UNS-04,44121704,unspsc_not_on_list,,"ballpoint pens, described as biros"
+B-UNS-05,test,UNS,NVT,NV-UNS-05,43222640,unspsc_missing,,"an access point, abbreviated AP"
+B-UNS-06,test,UNS,NVT,NV-UNS-06,43201803,unspsc_not_on_list,,
+B-UNS-07,test,UNS,NVT,NV-UNS-07,43222609,unspsc_malformed,,
+B-UNS-08,test,UNS,BKI,BK-UNS-08,27111700,unspsc_not_on_list,,"a wrench, described as a spanner"
+B-UNS-09,test,UNS,BKI,BK-UNS-09,47131829,unspsc_missing,,"a toilet cleaner, described without the word"
+B-UNS-10,test,UNS,BKI,BK-UNS-10,31161500,unspsc_not_on_list,,
+B-UNS-11,test,UNS,QSO,QS-UNS-11,44122105,unspsc_malformed,,
+B-UNS-12,test,UNS,NVT,NV-UNS-12,43211509,unspsc_not_on_list,,
+B-UNS-13,test,UNS,QSO,QS-UNS-13,44121615,unspsc_not_on_list,,
+B-UNS-14,test,UNS,QSO,QS-UNS-14,none,unspsc_not_on_list,,no code on the accepted list fits
+B-UNS-15,test,UNS,NVT,NV-UNS-15,none,unspsc_missing,,"furniture, not a keyboard: no code fits"
+B-UNS-16,test,UNS,NVT,NV-UNS-16,none,unspsc_not_on_list,,"an accessory, not a laptop: no code fits"
+B-UNS-17,test,UNS,BKI,BK-UNS-17,none,unspsc_not_on_list,,no code on the accepted list fits
+B-UNS-18,test,UNS,QSO,QS-UNS-18,none,unspsc_not_on_list,,no code on the accepted list fits
+B-UNS-19,test,UNS,NVT,NV-UNS-19,none,unspsc_not_on_list,,no code on the accepted list fits
+B-UNS-20,test,UNS,BKI,BK-UNS-20,none,unspsc_not_on_list,,no code on the accepted list fits
+B-UNS-21,test,UNS,BKI,BK-UNS-21,none,unspsc_not_on_list,,no code on the accepted list fits
+A-TXT-01,tuning,TXT,QSO,QS-TXT-01,44121701,description_hard_to_read,,
+A-TXT-02,tuning,TXT,QSO,QS-TXT-02,44121716,description_hard_to_read,,
+A-TXT-03,tuning,TXT,NVT,NV-TXT-03,43211706,description_hard_to_read,,
+A-TXT-04,tuning,TXT,NVT,NV-TXT-04,43211503,description_hard_to_read,,"abbreviations, but in mixed case"
+A-TXT-05,tuning,TXT,BKI,BK-TXT-05,47131821,description_hard_to_read,,
+A-TXT-06,tuning,TXT,QSO,QS-TXT-06,44121615,,description_hard_to_read,short but clear
+A-TXT-07,tuning,TXT,NVT,NV-TXT-07,43211708,,description_hard_to_read,short but clear
+A-TXT-08,tuning,TXT,QSO,QS-TXT-08,14111507,,description_hard_to_read,contains an acronym but reads fine
+B-TXT-01,test,TXT,QSO,QS-TXT-01,44121708,description_hard_to_read,,
+B-TXT-02,test,TXT,NVT,NV-TXT-02,43211708,description_hard_to_read,,
+B-TXT-03,test,TXT,QSO,QS-TXT-03,44121705,description_hard_to_read,,
+B-TXT-04,test,TXT,BKI,BK-TXT-04,47131824,description_hard_to_read,,"abbreviations, but in mixed case"
+B-TXT-05,test,TXT,NVT,NV-TXT-05,43211902,description_hard_to_read,,"abbreviations, but in mixed case"
+B-TXT-06,test,TXT,QSO,QS-TXT-06,44121716,,description_hard_to_read,short but clear
+B-TXT-07,test,TXT,NVT,NV-TXT-07,43211509,,description_hard_to_read,short but clear
+B-TXT-08,test,TXT,BKI,BK-TXT-08,47131829,,description_hard_to_read,reads fine
+A-VWC-01,tuning,VWC,NVT,NV-VWC-01,43211902,,,"coded as a keyboard: on the accepted list, but wrong"
+B-VWC-01,test,VWC,QSO,QS-VWC-01,44121704,,,"coded as a highlighter: on the accepted list, but wrong"

@@ -1,0 +1,119 @@
+supplier_id,supplier_name,supplier_part_id,description,unit_price,currency,uom,unspsc_code,manufacturer,manufacturer_part_id,short_name,lead_time_days,contract_id,eval_id
+QSO,Quillstone Office Supply,QS-PEN-01,"Ballpoint pen, blue ink, medium point",0.79,USD,EA,44121704,Brindlewood,BW-101,,,,A-PEN-01
+QSO,Quillstone Office Supply,QS-PEN-02,"Ballpoint pen, black ink, fine point",0.79,USD,EA,44121704,Brindlewood,BW-102,,,,A-PEN-02
+QSO,Quillstone Office Supply,QS-PEN-03,"Gel pen, black, 0.7 mm",1.35,USD,EA,44121701,Pennaro,PN-G07,,,,A-PEN-03
+QSO,Quillstone Office Supply,QS-PEN-04,"Rollerball pen, blue, 0.5 mm",1.90,USD,EA,44121701,Pennaro,PN-R05,,,,A-PEN-04
+QSO,Quillstone Office Supply,QS-PEN-05,"Permanent marker, black, bullet tip",1.10,USD,EA,44121708,Brindlewood,BW-M10,,,,A-PEN-05
+QSO,Quillstone Office Supply,QS-PEN-06,"Highlighter, yellow, chisel tip",0.85,USD,EA,44121716,Brindlewood,BW-H20,,,,A-PEN-06
+QSO,Quillstone Office Supply,QS-PEN-07,"Mechanical pencil, 0.5 mm, refillable",2.40,USD,EA,44121705,Pennaro,PN-MP5,,,,A-PEN-07
+QSO,Quillstone Office Supply,QS-PEN-08,"Wooden pencil, HB, with eraser",0.30,USD,EA,44121706,Brindlewood,BW-P01,,,,A-PEN-08
+QSO,Quillstone Office Supply,QS-PEN-09,"Ballpoint pen, red ink, medium point",11.88,USD,EA,44121704,Brindlewood,BW-103,,,,A-PEN-09
+QSO,Quillstone Office Supply,QS-PEN-10,"Ballpoint pens, blue ink, box of 12",8.90,USD,BX,44121704,Brindlewood,BW-101-12,,,,A-PEN-10
+QSO,Quillstone Office Supply,QS-PEN-11,"Executive ballpoint pen, brushed steel, gift case",34.00,USD,EA,44121704,Pennaro,PN-EX1,,,,A-PEN-11
+QSO,Quillstone Office Supply,QS-DSK-01,"Stapler, desktop, 20-sheet capacity",7.90,USD,EA,44121615,Brindlewood,BW-S20,,,,A-DSK-01
+QSO,Quillstone Office Supply,QS-DSK-02,"Stapler, half strip, 15-sheet",5.60,USD,EA,44121615,Brindlewood,BW-S15,,,,A-DSK-02
+QSO,Quillstone Office Supply,QS-DSK-03,"Scissors, 8 inch, stainless steel blades",3.20,USD,EA,44121618,Brindlewood,BW-SC8,,,,A-DSK-03
+QSO,Quillstone Office Supply,QS-DSK-04,"Tape dispenser, weighted base, black",6.40,USD,EA,44121605,Brindlewood,BW-TD1,,,,A-DSK-04
+QSO,Quillstone Office Supply,QS-DSK-05,"Staple remover, claw style",1.40,USD,EA,44121613,Brindlewood,BW-SR1,,,,A-DSK-05
+QSO,Quillstone Office Supply,QS-DSK-06,"Pencil sharpener, manual, two holes",1.95,USD,EA,44121619,Brindlewood,BW-PS2,,,,A-DSK-06
+QSO,Quillstone Office Supply,QS-DSK-07,"Scissors, 6 inch, soft grip handles",2.60,USD,EA,44121618,Brindlewood,BW-SC6,,,,A-DSK-07
+QSO,Quillstone Office Supply,QS-DSK-08,"Stapler, heavy duty, 100-sheet capacity",38.50,USD,EA,44121615,Brindlewood,BW-S100,,,,A-DSK-08
+QSO,Quillstone Office Supply,QS-DSK-09,"Tape dispenser, desktop, grey",0.64,USD,EA,44121605,Brindlewood,BW-TD2,,,,A-DSK-09
+QSO,Quillstone Office Supply,QS-PAP-01,"Laser paper, A4, 80 gsm, 500 sheets",5.70,USD,RM,14111507,Ashvale,AV-LA4,,,,B-PAP-01
+QSO,Quillstone Office Supply,QS-PAP-02,"Copier paper, letter, 92 brightness",5.20,USD,RM,14111507,Ashvale,AV-C92,,,,B-PAP-02
+QSO,Quillstone Office Supply,QS-PAP-03,"Multipurpose paper, letter, 20 lb",6.30,USD,RM,14111525,Ashvale,AV-MP20,,,,B-PAP-03
+QSO,Quillstone Office Supply,QS-PAP-04,"Premium multipurpose paper, 28 lb, letter",9.40,USD,RM,14111525,Ashvale,AV-MP28,,,,B-PAP-04
+QSO,Quillstone Office Supply,QS-PAP-05,"Copy paper, A4, recycled, 500 sheets",6.10,USD,RM,14111507,Ashvale,AV-RA4,,,,B-PAP-05
+QSO,Quillstone Office Supply,QS-PAP-06,"Copy paper, 11 x 17, tabloid, 500 sheets",13.90,USD,RM,14111507,Ashvale,AV-TB,,,,B-PAP-06
+QSO,Quillstone Office Supply,QS-PAP-07,"Copy paper, letter, 20 lb, 500 sheets",0.54,USD,RM,14111507,Ashvale,AV-L20X,,,,B-PAP-07
+QSO,Quillstone Office Supply,QS-PAP-08,"Copy paper, A4, box of 5 reams",27.50,USD,BX,14111507,Ashvale,AV-A4B,,,,B-PAP-08
+NVT,Northvale Technology,NV-PER-01,"Optical mouse, wired, ambidextrous",8.90,USD,EA,43211708,Corvane,CV-M60,,,,B-PER-01
+NVT,Northvale Technology,NV-PER-02,"Ergonomic vertical mouse, wireless",29.00,USD,EA,43211708,Corvane,CV-M200,,,,B-PER-02
+NVT,Northvale Technology,NV-PER-03,"Compact keyboard, tenkeyless, USB-C",34.00,USD,EA,43211706,Corvane,CV-K150,,,,B-PER-03
+NVT,Northvale Technology,NV-PER-04,"Keyboard, numeric keypad, USB",12.50,USD,EA,43211706,Corvane,CV-K10,,,,B-PER-04
+NVT,Northvale Technology,NV-PER-05,"Conference microphone, omnidirectional, USB",79.00,USD,EA,43211719,Corvane,CV-MIC3,,,,B-PER-05
+NVT,Northvale Technology,NV-PER-06,"Keyboard, wireless, multi-device pairing",41.00,USD,EA,43211706,Corvane,CV-K400,,,,B-PER-06
+NVT,Northvale Technology,NV-PER-07,"Flatbed scanner, A4, 4800 dpi",199.00,USD,EA,43211711,Corvane,CV-SC48,,,,B-PER-07
+NVT,Northvale Technology,NV-PER-08,"Ergonomic keyboard, split layout",0.59,USD,EA,43211706,Corvane,CV-K500,,,,B-PER-08
+NVT,Northvale Technology,NV-DSP-01,"LCD monitor, 23.8 inch, 1080p",129.00,USD,EA,43211902,Pellucid,PL-238,,,,B-DSP-01
+NVT,Northvale Technology,NV-DSP-02,"4K monitor, 32 inch, USB-C hub",449.00,USD,EA,43211902,Pellucid,PL-32K,,,,B-DSP-02
+NVT,Northvale Technology,NV-DSP-03,"Touchscreen monitor, 15.6 inch, portable",269.00,USD,EA,43211903,Pellucid,PL-156T,,,,B-DSP-03
+NVT,Northvale Technology,NV-DSP-04,"Monitor, 27 inch, full HD, speakers",179.00,USD,EA,43211902,Pellucid,PL-27F,,,,B-DSP-04
+NVT,Northvale Technology,NV-DSP-05,"Monitor, 21.5 inch, full HD",99.00,USD,EA,43211902,Pellucid,PL-215,,,,B-DSP-05
+NVT,Northvale Technology,NV-DSP-06,"Monitor, 24 inch, full HD, IPS",1390.00,USD,EA,43211902,Pellucid,PL-24X,,,,B-DSP-06
+NVT,Northvale Technology,NV-CMP-01,"Laptop, 13.3 inch, 8 GB RAM, 256 GB SSD",699.00,USD,EA,43211503,Corvane,CV-L13,,,,B-CMP-01
+NVT,Northvale Technology,NV-CMP-02,"Desktop PC, tower, 32 GB RAM",1199.00,USD,EA,43211507,Corvane,CV-D32,,,,B-CMP-02
+NVT,Northvale Technology,NV-CMP-03,"Tablet, 8 inch, 64 GB",219.00,USD,EA,43211509,Corvane,CV-T08,,,,B-CMP-03
+NVT,Northvale Technology,NV-CMP-04,"Laptop, 15.6 inch, 16 GB RAM, 1 TB SSD",1149.00,USD,EA,43211503,Corvane,CV-L16,,,,B-CMP-04
+NVT,Northvale Technology,NV-CMP-05,"Rugged tablet, 10 inch, drop tested",1690.00,USD,EA,43211509,Corvane,CV-RT10,,,,B-CMP-05
+BKI,Brightkeel Industrial,BK-CLN-01,"All-purpose cleaner, spray bottle, 32 oz",4.20,USD,BT,47131805,Saltmarsh,SM-AP32,,,,A-CLN-01
+BKI,Brightkeel Industrial,BK-CLN-02,"Glass cleaner, streak free, 32 oz",3.90,USD,BT,47131824,Saltmarsh,SM-GC32,,,,A-CLN-02
+BKI,Brightkeel Industrial,BK-CLN-03,"Disinfectant spray, 19 oz",6.80,USD,BT,47131803,Saltmarsh,SM-DS19,,,,A-CLN-03
+BKI,Brightkeel Industrial,BK-CLN-04,"Toilet bowl cleaner, 24 oz",3.40,USD,BT,47131829,Saltmarsh,SM-TB24,,,,A-CLN-04
+BKI,Brightkeel Industrial,BK-CLN-05,"Degreaser, concentrate, 32 oz",7.60,USD,BT,47131821,Saltmarsh,SM-DG32,,,,A-CLN-05
+BKI,Brightkeel Industrial,BK-CLN-06,"Glass cleaner, ammonia free, 26 oz",4.10,USD,BT,47131824,Saltmarsh,SM-GC26,,,,A-CLN-06
+BKI,Brightkeel Industrial,BK-CLN-07,"Disinfectant, lemon, 32 oz",81.60,USD,BT,47131803,Saltmarsh,SM-DL32,,,,A-CLN-07
+BKI,Brightkeel Industrial,BK-SAF-01,"Safety goggles, indirect vent, anti-fog",6.50,USD,EA,46181804,Wrenfield,WF-G1,,,,A-SAF-01
+BKI,Brightkeel Industrial,BK-SAF-02,"Nitrile gloves, disposable, large, box of 100",11.90,USD,BX,46181500,Wrenfield,WF-N100L,,,,A-SAF-02
+BKI,Brightkeel Industrial,BK-SAF-03,"High visibility vest, class 2, yellow",8.40,USD,EA,46181500,Wrenfield,WF-HV2,,,,A-SAF-03
+BKI,Brightkeel Industrial,BK-SAF-04,"Safety goggles, splash resistant",64.00,USD,EA,46181804,Wrenfield,WF-G2,,,,A-SAF-04
+QSO,Quillstone Office Supply,QS-REQ-01,"Binder clips, medium, box of 12",,USD,BX,44122105,,,,,,A-REQ-01
+QSO,Quillstone Office Supply,QS-REQ-02,,2.10,USD,EA,44122104,,,,,,A-REQ-02
+QSO,Quillstone Office Supply,QS-REQ-03,"Rubber bands, assorted sizes, 1 lb bag",4.60,USD,,44122101,,,,,,A-REQ-03
+QSO,,QS-REQ-04,"Paper clips, jumbo, box of 100",1.80,USD,BX,44122104,,,,,,A-REQ-04
+QSO,Quillstone Office Supply,QS-CUR-01,"Staples, heavy duty, box of 1000",4.90,US$,BX,44122107,,,,,,A-CUR-01
+QSO,Quillstone Office Supply,QS-CUR-02,"Rubber bands, size 33, 1 lb bag",4.20,usd,BG,44122101,,,,,,A-CUR-02
+QSO,Quillstone Office Supply,QS-CUR-03,"Binder clips, small, box of 12",1.90,U.S.,BX,44122105,,,,,,A-CUR-03
+QSO,Quillstone Office Supply,QS-PRC-01,"Staples, 26/6, box of 5000",-2.50,USD,BX,44122107,,,,,,B-PRC-01
+QSO,Quillstone Office Supply,QS-PRC-02,"Binder clips, assorted, tub of 30",4.5 USD,USD,PK,44122105,,,,,,B-PRC-02
+QSO,Quillstone Office Supply,QS-PRC-03,"Paper clips, giant, box of 50",N/A,USD,BX,44122104,,,,,,B-PRC-03
+QSO,Quillstone Office Supply,QS-7001,"Whiteboard marker, blue, chisel",1.15,USD,EA,44121708,Brindlewood,BW-M41,,,,A-DUP-01
+QSO,Quillstone Office Supply,QS-7001,"Whiteboard marker, blue, chisel",1.15,USD,EA,44121708,Brindlewood,BW-M41,,,,A-DUP-02
+QSO,Quillstone Office Supply,QS-7002,"Highlighter, orange, chisel tip",0.85,USD,EA,44121716,Brindlewood,BW-H22,,,,A-DUP-03
+QSO,Quillstone Office Supply,QS-7002,"Highlighter, orange, chisel point",0.89,USD,EA,44121716,Brindlewood,BW-H22,,,,A-DUP-04
+QSO,Quillstone Office Supply,QS-7003,"Scissors, 8 inch, titanium coated",3.80,USD,EA,44121618,Brindlewood,BW-SC8T,,,,A-DUP-05
+BKI,Brightkeel Industrial,QS-7003,"Utility scissors, 8 inch",4.10,USD,EA,44121618,Halberd,HB-SC8,,,,A-DUP-06
+QSO,Quillstone Office Supply,QS-MFR-01,"Stapler, desktop, 20-sheet capacity, black",7.90,USD,EA,44121615,Brindlewood,BW-S20,,,,A-MFR-01
+QSO,Quillstone Office Supply,QS-MFR-02,"Tape dispenser, weighted, black",6.40,USD,EA,44121605,Brindlewood,BW-TD1,,,,A-MFR-02
+NVT,Northvale Technology,NV-MFR-03,"Staple remover, claw style, black",1.50,USD,EA,44121613,Brindlewood,BW-SR1,,,,A-MFR-03
+QSO,Quillstone Office Supply,QS-MFR-04,"Scissors, 6 inch, blunt tip",1.90,USD,EA,44121618,Halberd,BW-SC6,,,,A-MFR-04
+NVT,Northvale Technology,NV-UOM-01,"Toner cartridge, magenta, 2,300 pages",61.00,USD,UNIT,44103103,,,,,,B-UOM-01
+NVT,Northvale Technology,NV-UOM-02,"Ink cartridge, black, standard yield",16.90,USD,PIECE,44103105,,,,,,B-UOM-02
+QSO,Quillstone Office Supply,QS-UOM-03,"Copy paper, letter, 20 lb, 500 sheets, white",5.50,USD,REAM,14111507,,,,,,B-UOM-03
+NVT,Northvale Technology,NV-UOM-04,"Toner cartridge, yellow, 2,300 pages",61.00,USD,Ea,44103103,,,,,,B-UOM-04
+QSO,Quillstone Office Supply,QS-PCK-01,"Highlighters, assorted, 6/PK",4.90,USD,EA,44121716,,,,,,B-PCK-01
+QSO,Quillstone Office Supply,QS-PCK-02,"Paper clips, box of 100, jumbo",1.70,USD,EA,44122104,,,,,,B-PCK-02
+QSO,Quillstone Office Supply,QS-PCK-03,"Stapler, desktop, 20 sheets, each",7.20,USD,PK,44121615,,,,,,B-PCK-03
+QSO,Quillstone Office Supply,QS-PCK-04,"Wooden pencils, HB, dozen",3.60,USD,EA,44121706,,,,,,B-PCK-04
+QSO,Quillstone Office Supply,QS-PCK-05,"Scissors, 5 inch, pointed",1.80,USD,EA,44121618,,,,,,B-PCK-05
+QSO,Quillstone Office Supply,QS-PCK-06,"Ballpoint pens, box of 50, blue",21.00,USD,BX,44121704,,,,,,B-PCK-06
+QSO,Quillstone Office Supply,QS-PCK-07,"Pencil sharpener, 2 hole, each",2.30,USD,EA,44121619,,,,,,B-PCK-07
+NVT,Northvale Technology,NV-UNS-01,"Cordless optical pointing device, 2.4 GHz",16.50,USD,EA,,,,,,,A-UNS-01
+NVT,Northvale Technology,NV-UNS-02,"27 inch IPS screen, QHD resolution",239.00,USD,EA,4321-1902,,,,,,A-UNS-02
+NVT,Northvale Technology,NV-UNS-03,"Laser printer cartridge, black, 3,000 page yield",58.00,USD,EA,44103100,,,,,,A-UNS-03
+QSO,Quillstone Office Supply,QS-UNS-04,"Stick pen, oil-based ink, 1.0 mm, blue",0.55,USD,EA,44121700,,,,,,A-UNS-04
+NVT,Northvale Technology,NV-UNS-05,Ceiling-mount Wi-Fi 6 access point,159.00,USD,EA,43222600,,,,,,A-UNS-05
+NVT,Northvale Technology,NV-UNS-06,"Internal solid state drive, 1 TB, SATA",79.00,USD,EA,,,,,,,A-UNS-06
+NVT,Northvale Technology,NV-UNS-07,"Network switch, 24 port, gigabit, managed",219.00,USD,EA,43222612.0,,,,,,A-UNS-07
+BKI,Brightkeel Industrial,BK-UNS-08,"Cross-head screwdriver set, 6 pieces",14.90,USD,ST,27111701,,,,,,A-UNS-08
+BKI,Brightkeel Industrial,BK-UNS-09,"Lemon-scented surface spray, 750 ml",3.80,USD,BT,47131800,,,,,,A-UNS-09
+BKI,Brightkeel Industrial,BK-UNS-10,"LED tube, 4 ft, T8, daylight",6.90,USD,EA,,,,,,,A-UNS-10
+QSO,Quillstone Office Supply,QS-UNS-11,"Bulldog clip, 32 mm, steel",0.45,USD,EA,44122100,,,,,,A-UNS-11
+NVT,Northvale Technology,NV-UNS-12,"Laptop, 14 inch, 8 GB RAM",649.00,USD,EA,4321150,,,,,,A-UNS-12
+QSO,Quillstone Office Supply,QS-UNS-13,"Desk organizer, bamboo, four compartments",18.90,USD,EA,44111500,,,,,,A-UNS-13
+NVT,Northvale Technology,NV-UNS-14,"Mouse pad, fabric, non-slip base",3.50,USD,EA,43211700,,,,,,A-UNS-14
+NVT,Northvale Technology,NV-UNS-15,"Monitor arm, dual, gas spring",89.00,USD,EA,,,,,,,A-UNS-15
+BKI,Brightkeel Industrial,BK-UNS-16,"Hand sanitiser gel, 500 ml pump",4.90,USD,BT,53131626,,,,,,A-UNS-16
+QSO,Quillstone Office Supply,QS-UNS-17,"Whiteboard, magnetic, 36 x 24 inch",39.00,USD,EA,44111900,,,,,,A-UNS-17
+NVT,Northvale Technology,NV-UNS-18,"HDMI cable, 2 m, high speed",7.90,USD,EA,26121600,,,,,,A-UNS-18
+BKI,Brightkeel Industrial,BK-UNS-19,"First aid kit, 50 person",34.00,USD,KT,42172001,,,,,,A-UNS-19
+QSO,Quillstone Office Supply,QS-UNS-20,"Desk lamp, LED, adjustable arm",24.50,USD,EA,39111500,,,,,,A-UNS-20
+QSO,Quillstone Office Supply,QS-TXT-01,PEN GEL BLU 0.7MM RTRCT,1.40,USD,EA,44121701,,,,,,A-TXT-01
+QSO,Quillstone Office Supply,QS-TXT-02,HIGHLIGHTER CHISEL TIP YELLOW,0.85,USD,EA,44121716,,,,,,A-TXT-02
+NVT,Northvale Technology,NV-TXT-03,Kbd wireless w/ numpad blk,26.00,USD,EA,43211706,,,,,,A-TXT-03
+NVT,Northvale Technology,NV-TXT-04,Ntbk 15.6in i5 8GB 256SSD,699.00,USD,EA,43211503,,,,,,A-TXT-04
+BKI,Brightkeel Industrial,BK-TXT-05,Degr. conc. 1qt,7.20,USD,BT,47131821,,,,,,A-TXT-05
+QSO,Quillstone Office Supply,QS-TXT-06,"Stapler, 20 sheets",7.40,USD,EA,44121615,,,,,,A-TXT-06
+NVT,Northvale Technology,NV-TXT-07,USB wired mouse,6.90,USD,EA,43211708,,,,,,A-TXT-07
+QSO,Quillstone Office Supply,QS-TXT-08,"Copy paper, A4, 80 gsm, FSC certified",5.80,USD,RM,14111507,,,,,,A-TXT-08
+NVT,Northvale Technology,NV-VWC-01,"Monitor, 24 inch, full HD",149.00,USD,EA,43211706,,,,,,A-VWC-01
