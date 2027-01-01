@@ -50,7 +50,9 @@ BuyReady uses [semantic versioning](https://semver.org). Versions before 1.0 may
 - F7 `python -m app.evals --split tuning|test`: precision and recall per rule code and issue type, near misses flagged, UNSPSC top-1 accuracy at 8 and 6 digits with no-match counted separately, accuracy by confidence bucket, provider, model, date and commit; writes [evals.md](evals.md) and `evals.json`. A second held-out run for the same setup needs `--rerun-reason`; paid providers stop at the estimate until confirmed and are charged to the main budget
 - F7 results on the held-out set (synthetic, baseline): every error rule at 100% precision and recall (35/35); `price_outlier` precision 38% (5/13), **launch target missed**; UNSPSC right code 9/13, right "no match" 6/8
 - Metrics page: UNSPSC suggestion accuracy and the offline false-flag rate now come from the held-out eval run, with a "Synthetic eval set" badge
-- 327 automated tests
+- One eval run of Claude Haiku 5.5 on the held-out set (synthetic, 21 calls, $0.005124, no failed calls): right code 13/13 against the baseline's 9/13, right "no match" 6/8 against 6/8. PRD target (beat the baseline on both) **not met**. Shown beside the baseline in [evals.md](evals.md), on the metrics page and in the README
+- README reorganised: results and the search screenshot first; a "Product decisions and what I learned" section; endpoints moved to [api.md](api.md) and the other screenshots to [screenshots.md](screenshots.md)
+- 331 automated tests
 
 ### Fixed
 - The baseline's "Match score 0.00" no longer shows on no-match cards

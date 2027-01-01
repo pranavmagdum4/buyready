@@ -1,6 +1,6 @@
 # Evals (PRD F7)
 
-> **Synthetic eval set.** Every number on this page comes from 237 invented catalog items with hand-written labels ([data/eval/](../data/eval/README.md)). It is not real supplier data and not real usage. It shows how the rules and the baseline behave on cases we thought to write, not how they would do on a real catalog.
+> **Synthetic eval set.** Every number on this page comes from 237 invented catalog items with hand-written labels ([data/eval/](../data/eval/README.md)). It is not real supplier data and not real usage. It shows how the rules, the keyword baseline and Claude Haiku 5.5 behave on cases we thought to write, not how they would do on a real catalog.
 
 This page is written by `python -m app.evals` from [evals.json](evals.json). Each percentage has its count beside it; with 2 to 14 planted cases per rule, one item moves a rule's score a lot.
 
@@ -12,13 +12,48 @@ This page is written by `python -m app.evals` from [evals.json](evals.json). Eac
 - UNSPSC accuracy is measured on every item whose code needs fixing. The denominator includes items the rules never sent to the provider, so a rules miss counts against suggestions too. "No match" is counted separately from right and wrong codes.
 - Launch targets (PRD section 8): each error rule precision ≥ 0.95 and recall ≥ 0.90; each warning rule precision ≥ 0.80. No UNSPSC target was set before the first baseline run.
 
-## Summary (held-out test set, baseline)
+## Summary (held-out test set)
 
 - Error rules: launch target met by every rule.
 - Warning rules: launch target **missed**.
 - Rules that missed their target: `price_outlier`.
 - Near misses flagged by mistake: 6 of 20.
 - UNSPSC, keyword baseline: right code for 69% (9/13) of items with a fitting code, right "no match" for 75% (6/8) of items with none.
+- UNSPSC, claude-haiku-5-5: right code for 100% (13/13), right "no match" for 75% (6/8). PRD target **not met** (details below).
+
+### Baseline against claude-haiku-5-5 (held-out test set, UNSPSC)
+
+| Measure | Baseline (`keyword-baseline-v2`) | claude (`claude-haiku-5-5`) |
+|---|---|---|
+| Right 8-digit code (items with a fitting code) | 69% (9/13) | 100% (13/13) |
+| Right 6-digit class | 69% (9/13) | 100% (13/13) |
+| Wrong code (items with a fitting code) | 0% (0/13) | 0% (0/13) |
+| "No match" although a code fits | 31% (4/13) | 0% (0/13) |
+| Right "no match" (items with no fitting code) | 75% (6/8) | 75% (6/8) |
+| A code although none fits | 25% (2/8) | 25% (2/8) |
+| **Overall correct** | 71% (15/21) | 90% (19/21) |
+| Invalid answers | 0 | 0 |
+| Confidence 0.00-0.49: correct of answers | 60% (6/10) | no data (0/0) |
+| Confidence 0.50-0.79: correct of answers | 80% (8/10) | 100% (1/1) |
+| Confidence 0.80-1.00: correct of answers | 100% (1/1) | 90% (18/20) |
+| Calls | 0 (offline) | 21 (0 failed) |
+| Tokens | none | 41,620 in, 1,923 out |
+| Actual cost (from reported usage) | $0 | $0.005124 |
+| Cost per correct answer | $0 (offline) | $0.000270 |
+
+**PRD target (the LLM must beat the baseline on both): not met.** claude-haiku-5-5 beat the baseline on right codes (13/13 against 9/13) and did **not** beat it on right "no match" answers (6/8 against 6/8).
+
+- Run at 2027-01-01T13:38:43+00:00, commit `fe2e2e2`, prompt `unspsc-v1`, the first and only claude-haiku-5-5 run on this set. Nothing was changed to improve the score before or after.
+- 21 synthetic items is a small sample: one item moves a rate by 5 to 13 points. The test set is held out but not blind (it was written by the person who tuned the baseline).
+- The model's confidence is self-reported and uncalibrated; the baseline's is a keyword match score. The buckets compare each with itself, not with each other.
+- The rules are the same code for both runs, so the rule results above apply to both.
+
+Every claude-haiku-5-5 failure on the test set:
+
+| Item | Failure | Description |
+|---|---|---|
+| B-UNS-15 | code when none: 43211706 (confidence 0.8), truth none | Keyboard tray, under-desk, sliding |
+| B-UNS-19 | code when none: 43201827 (confidence 0.8), truth none | USB flash drive, 64 GB |
 
 ### Tuning set against test set
 
@@ -284,4 +319,5 @@ The tuning-set scores after these changes are close to perfect because they were
 - The test set is held out but not blind: it was written before tuning, by the person who then tuned. No word that appears only in the test set was added while tuning (see the tuning log).
 - Labels were written before the rules were run on the set, but by someone who knew the rules. The hardest cases ("Ntbk 15.6in i5", a set of 4 sold as EA) were included because we expected misses.
 - Description rewrites are not scored yet (planned): they need a human or model judge.
+- Only UNSPSC suggestions were sent to the LLM; its rule results are the rules', not the model's.
 - The keyword baseline is a floor for comparison, not a product answer.

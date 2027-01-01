@@ -285,3 +285,31 @@ def test_baseline_keywords_after_tuning(description, expected):
     item = ItemContext(description=description, short_name="", manufacturer="", manufacturer_part_id="",
                        uom="EA", current_unspsc_code="")
     assert BaselineProvider().suggest_unspsc(item, options).value == expected
+
+
+def test_the_llm_must_beat_the_baseline_on_both_measures():
+    def run(codes, nones, provider="baseline"):
+        return {"provider": provider, "model": provider, "split": "test",
+                "unspsc": {"top1_8digit": {"correct": codes}, "no_match_correct": {"correct": nones}}}
+    base = run(9, 6)
+    assert evals.verdict(base, run(13, 6))["target_met"] is False        # a tie is not a win
+    assert evals.verdict(base, run(10, 7))["target_met"] is True
+    assert evals.verdict(base, run(13, 5)) == {"beats_on_codes": True, "beats_on_no_match": False,
+                                               "target_met": False}
+
+
+def test_the_report_shows_an_llm_run_beside_the_baseline_with_cost_per_correct_answer():
+    base = evals.run("tuning", BaselineProvider)
+    base["split"] = "test"
+    llm = {**base, "provider": "claude", "model": "claude-haiku-5-5", "prompt_version": "unspsc-v1",
+           "llm_calls": {"calls": 20, "outcomes": {"ok": 19, "timeout": 1}, "input_tokens": 40000,
+                         "output_tokens": 2000, "charged_usd": "0.005000", "errors": ["Claude request timed out"]}}
+    text = evals.render({"runs": [base, llm]})
+    assert "### Baseline against claude-haiku-5-5" in text
+    assert "20 (1 failed)" in text and "$0.005000" in text
+    correct = base["unspsc"]["overall_correct"]["correct"]
+    assert evals._cost_per_correct(llm) == f"${costs.money(Decimal('0.005') / correct)}"
+    assert "**PRD target (the LLM must beat the baseline on both): not met.**" in text  # same answers: a tie
+    assert "small sample" in text and "not blind" in text
+    assert "Failed calls: Claude request timed out" in text
+    assert [c["model"] for c in evals.for_metrics({"runs": [base, llm]})["compare"]] == ["claude-haiku-5-5"]

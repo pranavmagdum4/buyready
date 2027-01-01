@@ -61,7 +61,7 @@ Inline editing scores higher than some Now items but waits for Next: re-upload a
 | F4 Guided buying rules | Done |
 | F5 Buyer search and request | Done |
 | F6 Telemetry + metrics page | Done |
-| F7 Eval dataset + eval script | Done (baseline); LLM eval run and description scoring planned |
+| F7 Eval dataset + eval script | Done (baseline and one Claude Haiku 5.5 held-out run); description scoring planned |
 
 ## Next
 

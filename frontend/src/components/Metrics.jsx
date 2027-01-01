@@ -52,7 +52,7 @@ function MetricCard({ m }) {
   const empty = m.value === null || m.kind === "planned";
   const tone = m.id === "unreviewed_ai_changes" ? (m.ok ? "tone-good" : "tone-bad") : "";
   return (
-    <article className={`metric ${m.kind === "planned" ? "metric-planned" : ""} ${m.kind === "table" ? "metric-wide" : ""}`}>
+    <article className={`metric ${m.kind === "planned" ? "metric-planned" : ""} ${m.kind === "table" || m.wide ? "metric-wide" : ""}`}>
       <div className="metric-head">
         <h3>
           {m.name}

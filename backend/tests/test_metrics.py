@@ -171,7 +171,8 @@ def _eval_results(split="test", provider="baseline"):
                                      "near_misses_flagged": 0}},
         "unspsc": {"with_code": 13, "no_code_fits": 8, "top1_8digit": {"correct": 9, "of": 13},
                    "top1_6digit": {"correct": 10, "of": 13}, "no_match_when_code_fits": {"count": 3},
-                   "no_match_correct": {"correct": 6}, "code_when_none": {"count": 2}},
+                   "no_match_correct": {"correct": 6}, "code_when_none": {"count": 2},
+                   "wrong_code": {"count": 0}, "overall_correct": {"correct": 15, "of": 21}},
     }]}
 
 
@@ -184,11 +185,34 @@ def test_eval_metrics_come_from_the_held_out_run_and_are_labelled_synthetic(clie
     assert (accuracy["numerator"]["value"], accuracy["denominator"]["value"]) == (9, 13)
     assert "held-out test set" in accuracy["window"] and "abc1234" in accuracy["window"]
     assert "synthetic" in accuracy["source"]
-    assert {"measure": "Right 6-digit class", "result": "77% (10 of 13)"} in accuracy["breakdown"]
+    assert {"measure": "Right 6-digit class", "baseline": "77% (10 of 13)"} in accuracy["breakdown"]
     offline = metric(body, "false_flag_rate_offline")
     assert (offline["numerator"]["value"], offline["denominator"]["value"]) == (6, 10)  # warning rules only
     assert offline["eval_label"] == "Synthetic eval set"
     assert [r["rule"] for r in offline["breakdown"]] == ["price_outlier"]
+
+
+def test_an_llm_test_run_is_shown_beside_the_baseline(client, monkeypatch):
+    from app import evals
+    results = _eval_results()
+    llm = {**results["runs"][0], "provider": "claude", "model": "claude-haiku-5-5", "commit": "def5678",
+           "llm_calls": {"calls": 21, "charged_usd": "0.004200", "outcomes": {"ok": 21}},
+           "unspsc": {**results["runs"][0]["unspsc"], "top1_8digit": {"correct": 12, "of": 13},
+                      "no_match_correct": {"correct": 6}}}
+    results["runs"].append(llm)
+    for run in results["runs"]:
+        run["unspsc"].setdefault("wrong_code", {"count": 0})
+        run["unspsc"].setdefault("overall_correct", {"correct": 15, "of": 21})
+    monkeypatch.setattr(evals, "load_results", lambda *a: results)
+    accuracy = metric(metrics(client), "unspsc_suggestion_accuracy")
+    assert accuracy["wide"] is True and accuracy["eval_label"] == "Synthetic eval set"
+    assert accuracy["display"] == "69% baseline · 92% claude-haiku-5-5"
+    first = accuracy["breakdown"][0]
+    assert first == {"measure": "Right 8-digit code", "baseline": "69% (9 of 13)", "claude-haiku-5-5": "92% (12 of 13)"}
+    rows = {r["measure"]: r for r in accuracy["breakdown"]}
+    assert rows["Cost per correct answer"]["claude-haiku-5-5"] == "$0.000280"   # 0.0042 / 15
+    assert rows["Beats the baseline on both (PRD target)"]["claude-haiku-5-5"] == "no"  # 6/8 ties 6/8
+    assert "def5678" in accuracy["window"]
 
 
 @pytest.mark.parametrize("results", [{"runs": []}, _eval_results(split="tuning"), _eval_results(provider="claude")])

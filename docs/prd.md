@@ -335,6 +335,7 @@ These are the bars the MVP should clear on the eval set before the README report
 - Each `warning` rule: precision ≥ 0.80.
 - UNSPSC suggestion accuracy: no target until the first baseline run. The target will be set relative to the keyword baseline, and the LLM provider must beat it to be worth its cost.
 - *Set after the first baseline test run (2027-01-01):* the keyword baseline got the right 8-digit code for 9 of 13 items with a fitting code and the right "no match" for 6 of 8 items with none ([evals](evals.md)). An LLM provider must beat both on the same held-out set, with no more than 1 code given when none fits, to be worth its cost. On 13 and 8 items, a gain of one or two items is noise.
+- *First LLM run (2027-01-01, Claude Haiku 5.5, one run):* 13 of 13 right codes, but 6 of 8 right "no match" answers, a tie with the baseline, and a code for 2 of 8 items with none. **Target not met.** The baseline stays the default provider.
 
 ## 9. Out of scope for the MVP
 

@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from app import costs, evals
 from app.db import Database
@@ -174,19 +174,39 @@ def _inputs(conn: sqlite3.Connection, since: str | None, label: str) -> list[dic
         out.append(_planned("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input", definition))
         return out
     u = run["unspsc"]
-    out.append(_ratio("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input", definition,
-                      ("right 8-digit code", u["top1_8digit"]["correct"]),
-                      ("labelled items with a fitting code", u["top1_8digit"]["of"]), _eval_window(run),
-                      "eval script (synthetic data, not usage)", eval_label=EVAL_LABEL, breakdown=[
-                          {"measure": "Right 8-digit code", "result": _of(u["top1_8digit"]["correct"], u["with_code"])},
-                          {"measure": "Right 6-digit class", "result": _of(u["top1_6digit"]["correct"], u["with_code"])},
-                          {"measure": "\"No match\" although a code fits",
-                           "result": _of(u["no_match_when_code_fits"]["count"], u["with_code"])},
-                          {"measure": "Right \"no match\" (no code fits)",
-                           "result": _of(u["no_match_correct"]["correct"], u["no_code_fits"])},
-                          {"measure": "A code although none fits",
-                           "result": _of(u["code_when_none"]["count"], u["no_code_fits"])},
-                      ]))
+    compare = run.get("compare", [])
+    runs = [("baseline", u, None)] + [(c["model"], c["unspsc"], c) for c in compare]
+
+    def row(measure: str, pick: Callable[[dict[str, Any]], tuple[int, int]], cost: bool = False) -> dict[str, str]:
+        return {"measure": measure, **{name: _of(*pick(x)) for name, x, _ in runs}}
+
+    rows = [
+        row("Right 8-digit code", lambda x: (x["top1_8digit"]["correct"], x["with_code"])),
+        row("Right 6-digit class", lambda x: (x["top1_6digit"]["correct"], x["with_code"])),
+        row("Wrong code", lambda x: (x["wrong_code"]["count"], x["with_code"])),
+        row("\"No match\" although a code fits", lambda x: (x["no_match_when_code_fits"]["count"], x["with_code"])),
+        row("Right \"no match\" (no code fits)", lambda x: (x["no_match_correct"]["correct"], x["no_code_fits"])),
+        row("A code although none fits", lambda x: (x["code_when_none"]["count"], x["no_code_fits"])),
+        row("Overall correct", lambda x: (x["overall_correct"]["correct"], x["overall_correct"]["of"])),
+    ]
+    if compare:
+        rows.append({"measure": "Cost per correct answer", "baseline": "$0 (offline)",
+                     **{c["model"]: c["cost_per_correct"] for c in compare}})
+        rows.append({"measure": "Beats the baseline on both (PRD target)", "baseline": "",
+                     **{c["model"]: "yes" if c["target_met"] else "no" for c in compare}})
+    display = _of(u["top1_8digit"]["correct"], u["with_code"]).split(" ")[0] + " baseline"
+    for c in compare:
+        display += f" · {_of(c['unspsc']['top1_8digit']['correct'], c['unspsc']['with_code']).split(' ')[0]} {c['model']}"
+    window = _eval_window(run) + "".join(f"; {c['model']} run {c['run_at'][:10]} at commit {c['commit']}"
+                                         for c in compare)
+    metric = _ratio("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input", definition,
+                    ("baseline: right 8-digit code", u["top1_8digit"]["correct"]),
+                    ("labelled items with a fitting code", u["top1_8digit"]["of"]), window,
+                    "eval script (synthetic data, not usage)", eval_label=EVAL_LABEL, breakdown=rows,
+                    wide=bool(compare))
+    if compare:
+        metric["display"] = display
+    out.append(metric)
     return out
 
 

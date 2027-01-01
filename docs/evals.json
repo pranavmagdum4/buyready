@@ -2154,6 +2154,744 @@
    },
    "spend_carried_to_main_db": null,
    "label": "held-out, final"
+  },
+  {
+   "dataset": "synthetic",
+   "split": "test",
+   "items": 119,
+   "provider": "claude",
+   "model": "claude-haiku-5-5",
+   "prompt_version": "unspsc-v1",
+   "run_at": "2027-01-01T13:38:43+00:00",
+   "commit": "fe2e2e2",
+   "uncommitted_changes": false,
+   "rules": {
+    "required_blank": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_not_positive": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "currency_malformed": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_key": {
+     "issue_type": "duplicate_item",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_manufacturer_part": {
+     "issue_type": "duplicate_item",
+     "severity": "warning",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 2,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "uom_not_accepted": {
+     "issue_type": "uom_mismatch",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "uom_pack_conflict": {
+     "issue_type": "uom_mismatch",
+     "severity": "warning",
+     "expected": 4,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1,
+     "precision": 1.0,
+     "recall": 0.75,
+     "near_misses": 5,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "unspsc_missing": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_malformed": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_not_on_list": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 14,
+     "flagged": 14,
+     "tp": 14,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_outlier": {
+     "issue_type": "price_outlier",
+     "severity": "warning",
+     "expected": 6,
+     "flagged": 13,
+     "tp": 5,
+     "fp": 8,
+     "fn": 1,
+     "precision": 0.3846,
+     "recall": 0.8333,
+     "near_misses": 7,
+     "near_misses_flagged": 5,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": false,
+     "target_checks": {
+      "precision": false
+     }
+    },
+    "description_hard_to_read": {
+     "issue_type": "description_quality",
+     "severity": "warning",
+     "expected": 5,
+     "flagged": 5,
+     "tp": 4,
+     "fp": 1,
+     "fn": 1,
+     "precision": 0.8,
+     "recall": 0.8,
+     "near_misses": 3,
+     "near_misses_flagged": 1,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    }
+   },
+   "issue_types": {
+    "missing_required_field": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "required_blank",
+      "price_not_positive",
+      "currency_malformed"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "duplicate_item": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "duplicate_key",
+      "duplicate_manufacturer_part"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "uom_mismatch": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 1,
+     "rules": [
+      "uom_not_accepted",
+      "uom_pack_conflict"
+     ],
+     "precision": 1.0,
+     "recall": 0.8571
+    },
+    "unspsc_not_accepted": {
+     "tp": 21,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "unspsc_missing",
+      "unspsc_malformed",
+      "unspsc_not_on_list"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "price_outlier": {
+     "tp": 5,
+     "fp": 8,
+     "fn": 1,
+     "rules": [
+      "price_outlier"
+     ],
+     "precision": 0.3846,
+     "recall": 0.8333
+    },
+    "description_quality": {
+     "tp": 4,
+     "fp": 1,
+     "fn": 1,
+     "rules": [
+      "description_hard_to_read"
+     ],
+     "precision": 0.8,
+     "recall": 0.8
+    }
+   },
+   "failures": [
+    {
+     "eval_id": "A-PCK-04",
+     "rule_code": "uom_pack_conflict",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Markers, set of 4, assorted",
+     "note": "a set of 4 listed as EA; should be ST"
+    },
+    {
+     "eval_id": "B-SAF-04",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Hi-vis vest, orange, reflective",
+     "note": "typo: should be 8.90; fewer than 5 comparable items"
+    },
+    {
+     "eval_id": "A-CMP-05",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Mobile workstation laptop, 16 inch, 64 GB RAM",
+     "note": "workstation, correctly priced"
+    },
+    {
+     "eval_id": "A-DSP-06",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Curved ultrawide monitor, 34 inch, WQHD",
+     "note": "large monitor, correctly priced"
+    },
+    {
+     "eval_id": "A-PCK-01",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Ballpoint pens, black, pack of 12",
+     "note": "a pack of 12 listed as EA; the price fits the pack, so the UOM is what's wrong"
+    },
+    {
+     "eval_id": "A-PER-07",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Document scanner, duplex, 30 pages per minute",
+     "note": "a scanner shares a class with mice; correctly priced"
+    },
+    {
+     "eval_id": "B-CLN-03",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Disinfectant cleaner, hospital grade, 32 oz",
+     "note": ""
+    },
+    {
+     "eval_id": "B-CLN-05",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Heavy duty degreaser, 32 oz",
+     "note": ""
+    },
+    {
+     "eval_id": "B-DSK-07",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Electric pencil sharpener, auto stop",
+     "note": "electric model, correctly priced"
+    },
+    {
+     "eval_id": "B-PEN-11",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Refillable fountain-style rollerball, lacquered barrel",
+     "note": "expensive, but the price is right for this pen"
+    },
+    {
+     "eval_id": "B-TXT-05",
+     "rule_code": "description_hard_to_read",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Mon 27in QHD HAS",
+     "note": "abbreviations, but in mixed case"
+    },
+    {
+     "eval_id": "B-TXT-06",
+     "rule_code": "description_hard_to_read",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Highlighter, yellow",
+     "note": "short but clear"
+    }
+   ],
+   "near_misses": {
+    "total": 20,
+    "flagged": 6
+   },
+   "unspsc": {
+    "labelled": 21,
+    "with_code": 13,
+    "no_code_fits": 8,
+    "outcomes": {
+     "code_when_none": 2,
+     "exact": 13,
+     "no_match_correct": 6
+    },
+    "top1_8digit": {
+     "correct": 13,
+     "of": 13,
+     "rate": 1.0
+    },
+    "top1_6digit": {
+     "correct": 13,
+     "of": 13,
+     "rate": 1.0
+    },
+    "no_match_when_code_fits": {
+     "count": 0,
+     "of": 13
+    },
+    "wrong_code": {
+     "count": 0,
+     "of": 13
+    },
+    "no_match_correct": {
+     "correct": 6,
+     "of": 8,
+     "rate": 0.75
+    },
+    "code_when_none": {
+     "count": 2,
+     "of": 8
+    },
+    "overall_correct": {
+     "correct": 19,
+     "of": 21,
+     "rate": 0.9048
+    },
+    "by_confidence": [
+     {
+      "bucket": "0.00-0.49",
+      "answers": 0,
+      "correct": 0,
+      "accuracy": null
+     },
+     {
+      "bucket": "0.50-0.79",
+      "answers": 1,
+      "correct": 1,
+      "accuracy": 1.0
+     },
+     {
+      "bucket": "0.80-1.00",
+      "answers": 20,
+      "correct": 18,
+      "accuracy": 0.9
+     }
+    ],
+    "items": [
+     {
+      "eval_id": "B-UNS-01",
+      "true_unspsc": "43211708",
+      "answer": "43211708",
+      "outcome": "exact",
+      "confidence": 0.93,
+      "correct": true,
+      "description": "Cordless laser mouse, rechargeable"
+     },
+     {
+      "eval_id": "B-UNS-02",
+      "true_unspsc": "43211902",
+      "answer": "43211902",
+      "outcome": "exact",
+      "confidence": 0.8,
+      "correct": true,
+      "description": "Flat panel display, 24 inch, 75 Hz"
+     },
+     {
+      "eval_id": "B-UNS-03",
+      "true_unspsc": "44103103",
+      "answer": "44103103",
+      "outcome": "exact",
+      "confidence": 0.95,
+      "correct": true,
+      "description": "Toner, cyan, high capacity"
+     },
+     {
+      "eval_id": "B-UNS-04",
+      "true_unspsc": "44121704",
+      "answer": "44121704",
+      "outcome": "exact",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Biro, blue, medium nib, pack of 10"
+     },
+     {
+      "eval_id": "B-UNS-05",
+      "true_unspsc": "43222640",
+      "answer": "43222640",
+      "outcome": "exact",
+      "confidence": 0.93,
+      "correct": true,
+      "description": "Wireless AP, dual band, wall plate"
+     },
+     {
+      "eval_id": "B-UNS-06",
+      "true_unspsc": "43201803",
+      "answer": "43201803",
+      "outcome": "exact",
+      "confidence": 0.93,
+      "correct": true,
+      "description": "Hard disk drive, 2 TB, 3.5 inch, SATA"
+     },
+     {
+      "eval_id": "B-UNS-07",
+      "true_unspsc": "43222609",
+      "answer": "43222609",
+      "outcome": "exact",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Router, VPN, 4 LAN ports"
+     },
+     {
+      "eval_id": "B-UNS-08",
+      "true_unspsc": "27111700",
+      "answer": "27111700",
+      "outcome": "exact",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Adjustable spanner, 10 inch"
+     },
+     {
+      "eval_id": "B-UNS-09",
+      "true_unspsc": "47131829",
+      "answer": "47131829",
+      "outcome": "exact",
+      "confidence": 0.93,
+      "correct": true,
+      "description": "Washroom bowl gel cleaner, 750 ml"
+     },
+     {
+      "eval_id": "B-UNS-10",
+      "true_unspsc": "31161500",
+      "answer": "31161500",
+      "outcome": "exact",
+      "confidence": 0.93,
+      "correct": true,
+      "description": "Wood screws, #8 x 1-1/4 inch, box of 100"
+     },
+     {
+      "eval_id": "B-UNS-11",
+      "true_unspsc": "44122105",
+      "answer": "44122105",
+      "outcome": "exact",
+      "confidence": 0.97,
+      "correct": true,
+      "description": "Binder clip, 19 mm, black"
+     },
+     {
+      "eval_id": "B-UNS-12",
+      "true_unspsc": "43211509",
+      "answer": "43211509",
+      "outcome": "exact",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "2-in-1 convertible tablet, 12 inch"
+     },
+     {
+      "eval_id": "B-UNS-13",
+      "true_unspsc": "44121615",
+      "answer": "44121615",
+      "outcome": "exact",
+      "confidence": 0.62,
+      "correct": true,
+      "description": "Plier stapler, 20 sheets"
+     },
+     {
+      "eval_id": "B-UNS-14",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Letter tray, stackable, black"
+     },
+     {
+      "eval_id": "B-UNS-15",
+      "true_unspsc": "none",
+      "answer": "43211706",
+      "outcome": "code_when_none",
+      "confidence": 0.8,
+      "correct": false,
+      "description": "Keyboard tray, under-desk, sliding"
+     },
+     {
+      "eval_id": "B-UNS-16",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.85,
+      "correct": true,
+      "description": "Laptop stand, aluminium, adjustable"
+     },
+     {
+      "eval_id": "B-UNS-17",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Paper towels, 2-ply, 12 rolls"
+     },
+     {
+      "eval_id": "B-UNS-18",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Paper shredder, cross cut, 8 sheets"
+     },
+     {
+      "eval_id": "B-UNS-19",
+      "true_unspsc": "none",
+      "answer": "43201827",
+      "outcome": "code_when_none",
+      "confidence": 0.8,
+      "correct": false,
+      "description": "USB flash drive, 64 GB"
+     },
+     {
+      "eval_id": "B-UNS-20",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.9,
+      "correct": true,
+      "description": "Extension cord, 6 outlets, 3 m"
+     },
+     {
+      "eval_id": "B-UNS-21",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.95,
+      "correct": true,
+      "description": "Coffee, ground, 1 lb bag"
+     }
+    ]
+   },
+   "unchecked_quality": [
+    {
+     "eval_id": "B-VWC-01",
+     "description": "Ballpoint pen, black ink, fine point",
+     "uploaded": "44121716",
+     "true_unspsc": "44121704",
+     "note": "coded as a highlighter: on the accepted list, but wrong"
+    }
+   ],
+   "suggestion_run": {
+    "requested": 21,
+    "created": {
+     "pending": 15,
+     "no_match": 6,
+     "invalid": 0
+    },
+    "errors": [],
+    "run_cost_usd": "0.005124",
+    "stopped_on_error": null,
+    "not_run_after_error": 0,
+    "budget_stopped": false,
+    "not_run_budget": 0
+   },
+   "llm_calls": {
+    "calls": 21,
+    "outcomes": {
+     "ok": 21
+    },
+    "served_models": [
+     "claude-haiku-5-5"
+    ],
+    "input_tokens": 41620,
+    "output_tokens": 1923,
+    "estimated_cost_usd": "0.005131",
+    "charged_usd": "0.005124",
+    "errors": []
+   },
+   "spend_carried_to_main_db": {
+    "imported": 21,
+    "skipped": 5,
+    "imported_usd": "0.005124",
+    "budget_usd": "0.500000",
+    "spent_usd": "0.006101",
+    "remaining_usd": "0.493900"
+   },
+   "label": "Haiku 5.5, held-out, first run"
   }
  ]
 }

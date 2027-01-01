@@ -448,13 +448,96 @@ def _section(run: dict[str, Any], title: str) -> list[str]:
             ""]
 
 
+def llm_runs(results: dict[str, Any], split: str = "test") -> list[dict[str, Any]]:
+    """The latest run of each non-baseline provider and model on a split, oldest first."""
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for r in results.get("runs", []):
+        if r["split"] == split and r["provider"] != "baseline":
+            found[(r["provider"], r["model"])] = r
+    return list(found.values())
+
+
+def verdict(base: dict[str, Any], llm: dict[str, Any]) -> dict[str, Any]:
+    """PRD section 8: the LLM must beat the baseline on BOTH right codes and right no-matches."""
+    b, m = base["unspsc"], llm["unspsc"]
+    code = m["top1_8digit"]["correct"] > b["top1_8digit"]["correct"]
+    none = m["no_match_correct"]["correct"] > b["no_match_correct"]["correct"]
+    return {"beats_on_codes": code, "beats_on_no_match": none, "target_met": code and none}
+
+
+def _cost_per_correct(run: dict[str, Any]) -> str:
+    calls, correct = run.get("llm_calls"), run["unspsc"]["overall_correct"]["correct"]
+    if not calls:
+        return "$0 (offline)"
+    if not correct:
+        return "no correct answers"
+    return f"${costs.money(Decimal(calls['charged_usd']) / correct)}"
+
+
+def _comparison(base: dict[str, Any], llm: dict[str, Any]) -> list[str]:
+    b, m = base["unspsc"], llm["unspsc"]
+    calls = llm.get("llm_calls") or {}
+    failed = sum(v for k, v in calls.get("outcomes", {}).items() if k != "ok")
+
+    def both(fn: Callable[[dict[str, Any]], str]) -> str:
+        return f"{fn(base)} | {fn(llm)}"
+
+    u = lambda r: r["unspsc"]  # noqa: E731
+    rows = [f"| Measure | Baseline (`{base['model']}`) | {llm['provider']} (`{llm['model']}`) |", "|---|---|---|",
+            f"| Right 8-digit code (items with a fitting code) | "
+            f"{both(lambda r: _pct(u(r)['top1_8digit']['correct'], u(r)['with_code']))} |",
+            f"| Right 6-digit class | {both(lambda r: _pct(u(r)['top1_6digit']['correct'], u(r)['with_code']))} |",
+            f"| Wrong code (items with a fitting code) | "
+            f"{both(lambda r: _pct(u(r)['wrong_code']['count'], u(r)['with_code']))} |",
+            f"| \"No match\" although a code fits | "
+            f"{both(lambda r: _pct(u(r)['no_match_when_code_fits']['count'], u(r)['with_code']))} |",
+            f"| Right \"no match\" (items with no fitting code) | "
+            f"{both(lambda r: _pct(u(r)['no_match_correct']['correct'], u(r)['no_code_fits']))} |",
+            f"| A code although none fits | "
+            f"{both(lambda r: _pct(u(r)['code_when_none']['count'], u(r)['no_code_fits']))} |",
+            f"| **Overall correct** | "
+            f"{both(lambda r: _pct(u(r)['overall_correct']['correct'], u(r)['overall_correct']['of']))} |",
+            f"| Invalid answers | {both(lambda r: str(u(r)['outcomes'].get('invalid', 0)))} |"]
+    for i, bucket in enumerate(b["by_confidence"]):
+        lb, lm = bucket, m["by_confidence"][i]
+        rows.append(f"| Confidence {lb['bucket']}: correct of answers | {_pct(lb['correct'], lb['answers'])} | "
+                    f"{_pct(lm['correct'], lm['answers'])} |")
+    rows += [f"| Calls | 0 (offline) | {calls.get('calls', 0)} ({failed} failed) |",
+             f"| Tokens | none | {calls.get('input_tokens', 0):,} in, {calls.get('output_tokens', 0):,} out |",
+             f"| Actual cost (from reported usage) | $0 | ${calls.get('charged_usd', '0')} |",
+             f"| Cost per correct answer | {_cost_per_correct(base)} | {_cost_per_correct(llm)} |"]
+    v = verdict(base, llm)
+    say = lambda ok: "beat" if ok else "did **not** beat"  # noqa: E731
+    rows += ["", f"**PRD target (the LLM must beat the baseline on both): "
+                 f"{'met' if v['target_met'] else 'not met'}.** {llm['model']} {say(v['beats_on_codes'])} the "
+                 f"baseline on right codes ({m['top1_8digit']['correct']}/{m['with_code']} against "
+                 f"{b['top1_8digit']['correct']}/{b['with_code']}) and {say(v['beats_on_no_match'])} it on right "
+                 f"\"no match\" answers ({m['no_match_correct']['correct']}/{m['no_code_fits']} against "
+                 f"{b['no_match_correct']['correct']}/{b['no_code_fits']}).", "",
+             f"- Run at {llm['run_at']}, commit `{llm['commit']}`, prompt `{llm['prompt_version']}`, the first and "
+             f"only {llm['model']} run on this set. Nothing was changed to improve the score before or after.",
+             f"- {m['labelled']} synthetic items is a small sample: one item moves a rate by 5 to 13 points. The "
+             "test set is held out but not blind (it was written by the person who tuned the baseline).",
+             "- The model's confidence is self-reported and uncalibrated; the baseline's is a keyword match score. "
+             "The buckets compare each with itself, not with each other.",
+             "- The rules are the same code for both runs, so the rule results above apply to both.", "",
+             f"Every {llm['model']} failure on the test set:", "",
+             "| Item | Failure | Description |", "|---|---|---|"]
+    misses = [i for i in m["items"] if not i["correct"]]
+    rows += [f"| {i['eval_id']} | {i['outcome'].replace('_', ' ')}: {i['answer'] or 'no code'} "
+             f"(confidence {i['confidence']}), truth {i['true_unspsc']} | {_md(i['description'])} |" for i in misses]
+    if calls.get("errors"):
+        rows += ["", "Failed calls: " + "; ".join(_md(e) for e in calls["errors"])]
+    return rows
+
+
 def render(results: dict[str, Any]) -> str:
     tuning, test = latest(results, "tuning", "baseline"), latest(results, "test", "baseline")
     first_tuning = next((r for r in results["runs"] if r["split"] == "tuning" and r["provider"] == "baseline"), None)
     out = ["# Evals (PRD F7)", "",
            "> **Synthetic eval set.** Every number on this page comes from 237 invented catalog items with "
            "hand-written labels ([data/eval/](../data/eval/README.md)). It is not real supplier data and not real "
-           "usage. It shows how the rules and the baseline behave on cases we thought to write, not how they "
+           "usage. It shows how the rules, the keyword baseline and Claude Haiku 5.5 behave on cases we thought to write, not how they "
            "would do on a real catalog.", "",
            "This page is written by `python -m app.evals` from [evals.json](evals.json). Each percentage has its "
            "count beside it; with 2 to 14 planted cases per rule, one item moves a rule's score a lot.", "",
@@ -477,7 +560,7 @@ def render(results: dict[str, Any]) -> str:
         warnings_met = all(m["target_met"] for m in test["rules"].values() if m["severity"] == "warning")
         missed = [c for c, m in test["rules"].items() if not m["target_met"]]
         u = test["unspsc"]
-        out += ["## Summary (held-out test set, baseline)", "",
+        out += ["## Summary (held-out test set)", "",
                 f"- Error rules: launch target {'met by every rule' if errors_met else '**missed**'}.",
                 f"- Warning rules: launch target {'met by every rule' if warnings_met else '**missed**'}.",
                 f"- Rules that missed their target: {', '.join(f'`{c}`' for c in missed) if missed else 'none'}.",
@@ -485,6 +568,13 @@ def render(results: dict[str, Any]) -> str:
                 f"- UNSPSC, keyword baseline: right code for {_pct(u['top1_8digit']['correct'], u['top1_8digit']['of'])} "
                 f"of items with a fitting code, right \"no match\" for "
                 f"{_pct(u['no_match_correct']['correct'], u['no_match_correct']['of'])} of items with none.",
+                *[line for llm in llm_runs(results) for line in
+                  ["", f"- UNSPSC, {llm['model']}: right code for "
+                       f"{_pct(llm['unspsc']['top1_8digit']['correct'], llm['unspsc']['top1_8digit']['of'])}, right "
+                       f"\"no match\" for {_pct(llm['unspsc']['no_match_correct']['correct'], llm['unspsc']['no_match_correct']['of'])}"
+                       f". PRD target {'met' if verdict(test, llm)['target_met'] else '**not met**'} (details below)."][1:]],
+                *[line for llm in llm_runs(results) for line in
+                  ["", f"### Baseline against {llm['model']} (held-out test set, UNSPSC)", "", *_comparison(test, llm)]],
                 "", "### Tuning set against test set", "",
                 "The tuning set was tuned on, so its scores are fitted to it. The gap is how much of the tuning "
                 "did not carry over to new wording.", "",
@@ -505,9 +595,9 @@ def render(results: dict[str, Any]) -> str:
                 "### Every failure on the tuning set (latest run)", "", *_failure_rows(tuning), ""]
     if TUNING_LOG.exists():
         out += ["## Tuning log", "", TUNING_LOG.read_text(encoding="utf-8").strip(), ""]
-    others = [r for r in results["runs"] if r["provider"] != "baseline"]
+    others = [r for r in results["runs"] if r["provider"] != "baseline" and r not in llm_runs(results)]
     if others:
-        out += ["## Other providers", ""]
+        out += ["## Other provider runs", ""]
         for r in others:
             out += _section(r, f"{r['split'].capitalize()} set, {r['provider']} / {r['model']}")
     out += ["## Limits of this eval", "",
@@ -521,6 +611,7 @@ def render(results: dict[str, Any]) -> str:
             "- Labels were written before the rules were run on the set, but by someone who knew the rules. The "
             "hardest cases (\"Ntbk 15.6in i5\", a set of 4 sold as EA) were included because we expected misses.",
             "- Description rewrites are not scored yet (planned): they need a human or model judge.",
+            "- Only UNSPSC suggestions were sent to the LLM; its rule results are the rules', not the model's.",
             "- The keyword baseline is a floor for comparison, not a product answer.", ""]
     return "\n".join(out)
 
@@ -534,9 +625,12 @@ def for_metrics(results: dict[str, Any]) -> dict[str, Any] | None:
     fp = sum(run["rules"][c]["fp"] for c in warnings)
     flagged = sum(run["rules"][c]["flagged"] for c in warnings)
     u = run["unspsc"]
+    compare = [{"provider": r["provider"], "model": r["model"], "run_at": r["run_at"], "commit": r["commit"],
+                "unspsc": r["unspsc"], "llm_calls": r.get("llm_calls"), "cost_per_correct": _cost_per_correct(r),
+                **verdict(run, r)} for r in llm_runs(results)]
     return {"run_at": run["run_at"], "commit": run["commit"], "provider": run["provider"], "model": run["model"],
             "items": run["items"], "unspsc": u, "false_flags": {"fp": fp, "flagged": flagged},
-            "rules": run["rules"]}
+            "rules": run["rules"], "compare": compare}
 
 
 # --- command line ----------------------------------------------------------------------------

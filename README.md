@@ -1,16 +1,88 @@
 # BuyReady
 
-**An AI catalog quality and guided buying assistant for procurement catalogs.**
+**Catalog quality and guided buying for procurement: BuyReady finds what's wrong in a supplier catalog, proposes a reviewed fix, and steers buyers to compliant items.**
 
-A supplier uploads a catalog. BuyReady checks its data quality with deterministic rules, suggests UNSPSC categories and cleaner descriptions, applies buying policies (preferred suppliers, spend-threshold approvals), and lets employees search with contracted and preferred items ranked first.
+> **Status: in development.** F1 to F7 work end to end (API, UI and the eval script). The only measured figures here come from the eval script on a **synthetic eval set** ([results](docs/evals.md)); there are no real usage figures yet.
 
-> **Status: in development.** F1 to F7 work end to end (API, UI and the eval script). The only measured figures in this README come from the eval script on a **synthetic eval set** ([results](docs/evals.md)); there are no real usage figures yet. The metrics page runs, but on the sample catalogs and the developer's own clicks, and says so.
+**Search and request.** The buyer searches all active catalogs. The contracted item ranks first, then the preferred supplier for the UNSPSC class, then the rest; each result can explain its rank. After switching to the preferred alternative, the request panel shows the server's approval decision before submission: 40 × 12.90 = 516.00 is exactly the class threshold, so it is within policy.
 
-## The problem
+![Search and request](docs/screenshots/search.png)
 
-Guided buying steers employees to compliant purchases, but only if the catalog behind it is clean. Procurement suites already validate catalogs well, reporting each error with its field and line. But they leave the fix to the supplier, and they check whether a value is *allowed*, not whether it is *good*: a cryptic description or a per-box price on an each-priced item can pass validation.
+More screenshots (review queue, upload and issues, metrics, the paid-run confirmation, live Haiku suggestions and policies): [docs/screenshots.md](docs/screenshots.md).
 
-BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewed by a human, with measured accuracy"**, and checks quality (readability, price outliers) as well as validity. See the [problem statement](docs/problem-statement.md).
+## Key results (synthetic eval set)
+
+From the **held-out test set** in [`docs/evals.md`](docs/evals.md): 119 of 237 invented, hand-labelled items, run once after the rules and the keyword baseline were tuned on the other 118. **The data is synthetic, so these show how the product behaves on planted cases, not on a real catalog.** Every figure has its count.
+
+**UNSPSC suggestions: baseline against Claude Haiku 5.5** (21 items whose code needs fixing)
+
+| Measure | Keyword baseline | Claude Haiku 5.5 |
+|---|---|---|
+| Right 8-digit code, when a code on the accepted list fits | 69% (9/13) | 100% (13/13) |
+| Right "no match", when no code fits | 75% (6/8) | 75% (6/8) |
+| Overall correct | 71% (15/21) | 90% (19/21) |
+| Wrong code when one fits | 0/13 | 0/13 |
+| A code although none fits | 2/8 | 2/8 |
+| Cost | $0 (offline) | $0.005124 for 21 calls, $0.000270 per correct answer |
+
+**PRD target not met:** Haiku had to beat the baseline on *both* right codes and right "no match" answers. It beat it on codes (13/13 against 9/13) and tied on "no match" (6/8 against 6/8). 21 synthetic items is a small sample, and the test set is held out but not blind: the person who tuned the baseline wrote it. This was the first and only Haiku run on the set.
+
+**Quality rules**
+
+| Rules | Result | Launch target |
+|---|---|---|
+| 8 error rules (blank fields, bad prices and currencies, duplicates, units, UNSPSC codes) | 100% precision and recall, 35/35 planted errors, 0 false flags | P ≥ 0.95, R ≥ 0.90: met |
+| `duplicate_manufacturer_part`, `uom_pack_conflict` (warnings) | precision 100% (2/2) and 100% (3/3); pack-conflict recall 75% (3/4) | P ≥ 0.80: met |
+| `description_hard_to_read` (warning) | precision 80% (4/5), recall 80% (4/5) | P ≥ 0.80: met, exactly at the bar |
+| `price_outlier` (warning) | precision 38% (5/13), recall 83% (5/6) | P ≥ 0.80: **missed** |
+
+The error rules score 100% because the planted errors are clear-cut and few (2 to 14 per rule). That shows they do what they say, not that they would find every real problem. The metrics page shows the same results with a **Synthetic eval set** badge.
+
+## Run it locally
+
+Requires Python 3.11 or later and Node 20 or later.
+
+```bash
+# API, on port 8000
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp ../.env.example ../.env   # optional; the default offline provider needs no key
+uvicorn app.main:app --reload
+
+# UI, on port 5173 (in a second terminal); it forwards /api to port 8000
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` and try the full loop:
+
+1. As the **supplier catalog manager**, upload `data/sample_catalog.csv`, then `sample_catalog_harborline.csv` and `sample_catalog_summit.csv` as new catalogs (catalog picker → **+ New catalog**). Open the review queue and press **Generate suggestions**; accept or reject.
+2. As the **procurement policy owner**, open **Policies**: set Harborline (`HOT`) as preferred for class 432117 and Summit (`SFS`) for 441217, and add a 516.00 threshold for class 432117.
+3. As the **employee buyer**, open **Search & buy** and search "wireless mouse". Select the Summit mouse, switch to the preferred one, and try quantities 40 and 41.
+4. Open **Metrics**.
+
+Interactive API docs are at `http://127.0.0.1:8000/docs`; every endpoint is listed in [docs/api.md](docs/api.md).
+
+Run the tests:
+
+```bash
+cd backend && pytest
+```
+
+Run the evals (free with the baseline; see [data/eval/](data/eval/README.md)):
+
+```bash
+cd backend
+LLM_PROVIDER=baseline python -m app.evals --split tuning   # tune against this one
+LLM_PROVIDER=baseline python -m app.evals --split test     # the held-out set: refused a second time without --rerun-reason
+```
+
+Each run writes `docs/evals.json` and `docs/evals.md`. With a paid provider the script prints the estimated maximum cost and stops; `--confirm-max-cost-usd` runs it, charged to the main database's budget.
+
+Tests use fake providers or the offline baseline, and drop any API key from the environment, so no test can reach a paid API.
 
 ## Design principle: the model suggests, code decides
 
@@ -21,37 +93,25 @@ BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewe
 - **Money and policy are code too.** Approval routing is computed on the server in decimal arithmetic and recalculated at submission; the browser never supplies a price, total or status.
 - **Every decision is logged**, with the provider, the model that answered and the prompt version.
 
-## Screenshots
+## Product decisions and what I learned
 
-All from real runs of the app on the synthetic catalogs in [`data/`](data/). All but one use the offline baseline provider; the live Haiku screenshot is labelled as such.
+**`price_outlier` stays a dismissible warning, although it missed its target.** On the held-out set it found 5 of 6 planted price errors (typos, decimal slips, pack and case prices on single-unit lines; the miss was in a peer group too small to compare) but only 5 of its 13 flags were right. The other 8 were items priced right for what they are, mostly premium models such as a workstation laptop or an ultrawide monitor, judged against a whole UNSPSC class. None of five variants tried on the tuning set (log-scale prices, other thresholds, commodity-level peers) reached the target, so the rule was left unchanged rather than fitted to seven examples. As a warning it never blocks an item from being buy-ready, and a policy owner can dismiss it with a reason. That trade is acceptable for a check meant to catch the occasional costly typo, and the online false-flag rate measures what reviewers actually dismiss. It would not be acceptable as an error.
 
-**Search and request.** The buyer searches all active catalogs. The contracted item ranks first, then the preferred supplier for the UNSPSC class, then the rest; each result can explain its rank. After switching to the preferred alternative, the request panel shows the server's approval decision before submission: 40 × 12.90 = 516.00 is exactly the class threshold, so it is within policy.
+**Baseline against Haiku: better at recognising products, no better at saying "nothing fits".** Haiku fixed all four baseline misses caused by unfamiliar wording ("biro", "wireless AP", "spanner", "washroom bowl cleaner"), for about half a cent over 21 items. But it gave a code when none fits exactly as often as the keyword matcher: 2 of 8, both times at a confidence of 0.80. It coded a keyboard tray as a keyboard and a USB flash drive as a portable hard drive. For the product this means three things:
+- Human review stays mandatory. The model's mistakes are confident ones: 0.80, the same confidence as one of its right answers. Two errors are far too few to set a safe confidence threshold, so the planned bulk accept stays human-triggered.
+- By the PRD's own rule, Haiku has not earned a place as the default yet. The free baseline stays the default, and Haiku is an opt-in provider behind the cost guard.
+- The next prompt or model has to win on "no match", not on codes.
 
-![Search and request](docs/screenshots/search.png)
+**What we'd test next with real users** (the [usability test plan](docs/usability-tests.md); no sessions have been run yet):
+- Whether policy owners catch a confident wrong code, such as the keyboard tray, in the review queue, or accept it because the confidence is high (H2).
+- Whether proposed fixes shorten the time to buy-ready compared with an error list alone (H1).
+- How often reviewers dismiss `price_outlier` flags on a real catalog. This is the online false-flag rate that the synthetic set can only estimate.
 
-**Metrics.** Each metric with its definition, numerator, denominator, window and source, and AI spend with the budget left. The page is labelled **Demo data, not real usage** because the catalogs are the bundled samples and the events are the developer's own clicks. The two eval-based metrics carry a **Synthetic eval set** badge: they come from the held-out eval run, not from these clicks.
+## The problem
 
-![Metrics](docs/screenshots/metrics.png)
+Guided buying steers employees to compliant purchases, but only if the catalog behind it is clean. Procurement suites already validate catalogs well, reporting each error with its field and line. But they leave the fix to the supplier, and they check whether a value is *allowed*, not whether it is *good*: a cryptic description or a per-box price on an each-priced item can pass validation.
 
-**Review queue.** Original, current and suggested values with a word diff, the confidence labelled by kind (the baseline's is a *match score*, not a probability), the rationale and the provenance. No-match answers are shown as such, without a score.
-
-![Review queue](docs/screenshots/review-queue.png)
-
-**Upload and issues** after accepting four suggestions, downloading the corrected CSV, fixing two more rows and re-uploading it as version 2.
-
-![Upload and issues](docs/screenshots/upload-issues.png)
-
-**Paid-run confirmation.** What a paid provider asks before running: the item count, the model, the estimated maximum cost and the budget left. This screenshot used the real Claude provider code with an offline stub client, so the estimate is the one the app would confirm, but no API call was made.
-
-![Paid-run confirmation](docs/screenshots/paid-run-confirm.png)
-
-**Live Claude Haiku 5.5 suggestions** from the one [smoke test](docs/live-smoke-test.md) on 5 named items: 4 suggestions and 1 correct no-match, all left for review. A smoke test, not an accuracy result.
-
-![Review queue with live Haiku suggestions](docs/screenshots/review-queue-haiku-live.png)
-
-[Policies](docs/screenshots/policies.png): preferred suppliers and thresholds, editable only as the policy owner.
-
-Roles are **simulated**: the selector in the header sets the role sent with each request. There is no login.
+BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewed by a human, with measured accuracy"**, and checks quality (readability, price outliers) as well as validity. See the [problem statement](docs/problem-statement.md).
 
 ## Features
 
@@ -59,11 +119,13 @@ Roles are **simulated**: the selector in the header sets the role sent with each
 |---|---|---|
 | F1 | Catalog CSV ingestion, schema validation, re-upload as a new version, corrected CSV download | Done |
 | F2 | Quality rules with severities, and dismissal of judgment-based flags | Done |
-| F3 | AI suggestions (UNSPSC and description) and a review queue | Done; baseline UNSPSC accuracy measured on the synthetic eval set; description rewrites not scored yet (planned) |
+| F3 | AI suggestions (UNSPSC and description) and a review queue | Done; UNSPSC accuracy measured for the baseline and Claude Haiku 5.5 on the synthetic eval set; description rewrites not scored yet (planned) |
 | F4 | Guided buying rules: preferred supplier per UNSPSC class, global and per-class thresholds, approval routing, preferred-alternative prompt | Done |
 | F5 | Buyer search across catalogs, contracted and preferred first, with badges, explanations and a request form | Done |
 | F6 | Telemetry, a metrics page and AI spend | Done |
-| F7 | Labelled synthetic eval set, tuning / held-out split and eval script | Done (baseline only; an LLM eval run is planned) |
+| F7 | Labelled synthetic eval set, tuning / held-out split and eval script | Done: baseline, and one Claude Haiku 5.5 run on the held-out set |
+
+Roles are **simulated**: the selector in the header sets the role sent with each request. There is no login.
 
 ## Metrics
 
@@ -74,23 +136,6 @@ Full definitions are in the [PRD, section 8](docs/prd.md#8-success-metrics).
 - **Guardrails:** false-flag rate (offline and online), unreviewed AI changes (must be 0), zero-result search rate
 
 *Usage results: none yet.* The metrics page computes the event-based metrics, but the only events so far are from the sample catalogs and the developer's own test clicks, so no number from them is reported here.
-
-### Eval results (synthetic eval set)
-
-From [`docs/evals.md`](docs/evals.md): the **held-out test set** (119 of 237 invented, hand-labelled items), run once after tuning on the other 118, with the offline keyword baseline (`keyword-baseline-v2`) at commit `ff8a487`. The data is synthetic and small, so each figure shows its count; it shows how the rules behave on planted cases, not on a real catalog.
-
-| Measure | Result | Launch target |
-|---|---|---|
-| Error rules (8 rules, 35 planted errors) | 100% precision and recall for each rule (35/35 found, 0 false flags) | P ≥ 0.95, R ≥ 0.90: met |
-| `duplicate_manufacturer_part` precision | 100% (2/2) | P ≥ 0.80: met |
-| `uom_pack_conflict` precision / recall | 100% (3/3) / 75% (3/4) | P ≥ 0.80: met |
-| `description_hard_to_read` precision / recall | 80% (4/5) / 80% (4/5) | P ≥ 0.80: met, exactly at the bar |
-| `price_outlier` precision / recall | 38% (5/13) / 83% (5/6) | P ≥ 0.80: **missed** |
-| False-flag rate (offline), all warning rules | 39% (9/23) | none set |
-| UNSPSC right 8-digit code, baseline (items with a fitting code) | 69% (9/13); same at 6 digits | none set before this run |
-| UNSPSC right "no match", baseline (items with no fitting code) | 75% (6/8); gave a code for 2 of 8 | none set before this run |
-
-On the tuning set after tuning, the baseline got every UNSPSC item right (12/12 and 8/8). On the test set it got 9/13 and 6/8: the keywords added while tuning didn't cover new wording such as "biro" or "spanner". `price_outlier` flags correctly priced premium items (a workstation laptop, an ultrawide monitor) because it compares prices within a whole UNSPSC class. No LLM has been evaluated on this set yet.
 
 ## Architecture
 
@@ -125,31 +170,7 @@ flowchart LR
 
 Accepting a suggestion stores a correction next to the supplier's original value and re-runs the rules on the whole version, because a new UNSPSC code can change another item's price-outlier peer group.
 
-## Run it locally
-
-Requires Python 3.11 or later and Node 20 or later.
-
-```bash
-# API, on port 8000
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp ../.env.example ../.env   # optional; the default offline provider needs no key
-uvicorn app.main:app --reload
-
-# UI, on port 5173 (in a second terminal); it forwards /api to port 8000
-cd frontend
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173` and try the full loop:
-
-1. As the **supplier catalog manager**, upload `data/sample_catalog.csv`, then `sample_catalog_harborline.csv` and `sample_catalog_summit.csv` as new catalogs (catalog picker → **+ New catalog**). Open the review queue and press **Generate suggestions**; accept or reject.
-2. As the **procurement policy owner**, open **Policies**: set Harborline (`HOT`) as preferred for class 432117 and Summit (`SFS`) for 441217, and add a 516.00 threshold for class 432117.
-3. As the **employee buyer**, open **Search & buy** and search "wireless mouse". Select the Summit mouse, switch to the preferred one, and try quantities 40 and 41.
-4. Open **Metrics**.
+## Suggestion providers and the cost guard
 
 **Suggestion providers.** `LLM_PROVIDER=baseline` (the default) is an offline keyword matcher: no key, no network, deterministic. To use an LLM, set it in `.env`:
 
@@ -168,58 +189,12 @@ Open `http://localhost:5173` and try the full loop:
 
 A missing key never breaks an upload: **Generate suggestions** returns a clear error and nothing changes.
 
-Interactive API docs are at `http://127.0.0.1:8000/docs`.
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/catalogs` | Upload a CSV as a new catalog (form fields `file`, `name`) |
-| `POST /api/catalogs/{id}/versions` | Re-upload a corrected CSV; returns issues resolved, remaining and new |
-| `GET /api/catalogs/{id}/issues` | Issues for the active version; filter by `issue_type`, `severity`, `status`, `version_id` |
-| `GET /api/catalogs/{id}/items` | Items with current values, the supplier's original values for corrected fields, and buy-ready status |
-| `GET /api/catalogs/{id}/export.csv` | Corrected CSV for the active version (accepted fixes applied, formula cells neutralised) |
-| `POST /api/catalogs/{id}/suggestions/preview` | What a run would do: item count, model, estimated maximum cost, budget left. Calls nothing. Optional `targets: [{"line_number", "kind"}]` limits a run to named lines |
-| `POST /api/catalogs/{id}/suggestions/generate` | Ask the provider for suggestions for flagged items; never repeats a request for unchanged input. Paid providers need `{"confirm_max_cost_usd": "..."}` (428 otherwise) |
-| `GET /api/catalogs/{id}/suggestions` | Review queue; filter by `status` and `kind`, sort by `confidence_desc` or `confidence_asc` |
-| `POST /api/suggestions/{id}/accept` | Apply a suggestion and re-run the rules; 409 if superseded, changed or already decided |
-| `POST /api/suggestions/{id}/reject` | Reject, with an optional `{"reason": "..."}` |
-| `POST /api/suggestions/shown` | Log `suggestion_shown` the first time the queue displays a suggestion |
-| `POST /api/issues/{id}/dismiss` | Dismiss a judgment-based flag, with `{"reason": "..."}` |
-| `POST /api/versions/{id}/recheck` | Re-run the rules, for example after the accepted lists change |
-| `GET /api/policies` | Preferred suppliers, thresholds, and the suppliers and classes to choose from |
-| `PUT` / `DELETE /api/policies/preferred/{class}` | Set or remove the preferred supplier for a 6-digit UNSPSC class (policy owner only) |
-| `PUT` / `DELETE /api/policies/thresholds/{global or class}` | Set a threshold, `{"amount": "1000.00"}`, or remove a class override (policy owner only) |
-| `GET /api/search?q=` | Ranked buy-ready items from all active catalogs, with badges and the reasons for each rank |
-| `POST /api/items/{id}/select` | Log `item_selected`; returns the item and any preferred alternatives |
-| `POST /api/requests/preview` | The approval decision for `{"item_id", "quantity"}`, before submission |
-| `POST /api/requests` | Submit `{"item_id", "quantity", "item_token"}`; recalculated on the server; 409 if the item is superseded, changed or not buy-ready |
-| `GET /api/metrics?window=all\|30d\|7d` | Metrics with definitions, numerators, denominators and sources; AI spend; the demo-data label |
-| `GET /api/template.csv` | CSV template |
-| `GET /api/events` | Event log |
-
-Run the tests:
-
-```bash
-cd backend && pytest
-```
-
-Run the evals (free with the baseline; see [data/eval/](data/eval/README.md)):
-
-```bash
-cd backend
-LLM_PROVIDER=baseline python -m app.evals --split tuning   # tune against this one
-LLM_PROVIDER=baseline python -m app.evals --split test     # the held-out set: refused a second time without --rerun-reason
-```
-
-Each run writes `docs/evals.json` and `docs/evals.md`. With a paid provider the script prints the estimated maximum cost and stops; `--confirm-max-cost-usd` runs it, charged to the main database's budget.
-
-Tests use fake providers or the offline baseline, and drop any API key from the environment, so no test can reach a paid API.
-
 ## Known limitations
 
 - **A valid but wrong UNSPSC code is not detected yet.** A code on the accepted list that describes a different product passes every rule. "Possible misclassification" warnings are planned for Next ([roadmap](docs/roadmap.md)).
 - **Price-outlier peer groups are at UNSPSC class level**, so different products in one class are compared. In the sample run, fixing a scanner's UOM put it in the same group as keyboards and mice, and it was flagged. On the synthetic eval set its precision is 38% (5/13), below the 0.80 target; five variants tried while tuning did no better. Such flags are dismissible.
 - **LLM confidence is self-reported and uncalibrated**; the baseline's is a keyword match score. Neither is a probability. The queue uses them for sorting only.
-- **Claude Haiku 5.5 was checked live on 5 items only** ([smoke test](docs/live-smoke-test.md), $0.000977). That shows the integration works; it is **not an accuracy result**. Gemini has been tested only against a fake client, and is refused until it has a price.
+- **Claude Haiku 5.5 has been measured on 21 synthetic items only**: one held-out eval run ($0.005124), plus a 5-item [smoke test](docs/live-smoke-test.md) ($0.000977) that is not an accuracy result. Gemini has been tested only against a fake client, and is refused until it has a price.
 - **Cost estimates are deliberately pessimistic** (about 2.5 characters per token, and the full output allowance on every call). Actual cost is recorded per call from reported usage.
 - **Search is word matching**: every word must match, with plural forms, but no synonyms or typo tolerance.
 - **Thresholds apply per request line**, and a request has one line. Nobody approves a `needs_approval` request; the MVP records the status.
@@ -239,5 +214,7 @@ All catalog data in this repository is **synthetic**: generated for demonstratio
 | [Roadmap](docs/roadmap.md) | RICE scoring and Now / Next / Later |
 | [Competitive review](docs/competitive-review.md) | SAP Ariba, Coupa and Zycus, from public docs |
 | [Release notes](docs/release-notes.md) | What has shipped |
-| [Evals](docs/evals.md) | Rules and baseline measured on the synthetic eval set, with every failure |
+| [Evals](docs/evals.md) | Rules, the baseline and Claude Haiku 5.5 measured on the synthetic eval set, with every failure |
+| [API](docs/api.md) | Every endpoint |
+| [Screenshots](docs/screenshots.md) | The other screens |
 | [Usability tests](docs/usability-tests.md) | Template for real sessions (none run yet) |
