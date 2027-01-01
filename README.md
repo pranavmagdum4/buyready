@@ -8,11 +8,13 @@ A supplier uploads a catalog. BuyReady checks its data quality with deterministi
 
 ## The problem
 
-Guided buying steers employees to compliant purchases, but only if the catalog behind it is clean. Missing or outdated UNSPSC codes, wrong units of measure and cryptic descriptions cause failed uploads, misrouted policies and items nobody can find. See the [problem statement](docs/problem-statement.md).
+Guided buying steers employees to compliant purchases, but only if the catalog behind it is clean. Procurement suites already validate catalogs well, reporting each error with its field and line. But they leave the fix to the supplier, and they check whether a value is *allowed*, not whether it is *good*: a cryptic description or a per-box price on an each-priced item can pass validation.
+
+BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewed by a human, with measured accuracy"**, and checks quality (readability, price outliers) as well as validity. See the [problem statement](docs/problem-statement.md).
 
 ## Design principle: the model suggests, code decides
 
-- **Deterministic rules** do all the validation: missing fields, duplicates, price outliers, unit-of-measure mismatches, invalid UNSPSC codes.
+- **Deterministic rules** do all the checking: missing fields, duplicates, price outliers, unit-of-measure mismatches, and UNSPSC codes that are missing or not on the buyer's accepted list.
 - **The LLM only proposes** a UNSPSC code or a cleaner description, each with a confidence score and a rationale.
 - **Code checks every proposal** (the code must exist; a description must keep every number and part number) and **a human accepts or rejects it**. Nothing is auto-applied.
 - **Every decision is logged.**
@@ -21,7 +23,7 @@ Guided buying steers employees to compliant purchases, but only if the catalog b
 
 | # | Feature | Status |
 |---|---|---|
-| F1 | Catalog CSV ingestion and schema validation | Planned |
+| F1 | Catalog CSV ingestion, schema validation, and re-upload as a new version | Planned |
 | F2 | Quality rules with severities | Planned |
 | F3 | AI enrichment (UNSPSC and description) and a review queue | Planned |
 | F4 | Guided buying rules: preferred suppliers, spend-threshold approval routing | Planned |
@@ -34,7 +36,7 @@ Guided buying steers employees to compliant purchases, but only if the catalog b
 Full definitions are in the [PRD, section 8](docs/prd.md#8-success-metrics).
 
 - **North Star, buy-ready item rate:** items with no open blocking issues ÷ all items
-- **Inputs:** suggestion acceptance rate, issues by type, preferred-item selection rate, UNSPSC suggestion accuracy
+- **Inputs:** suggestion acceptance rate, issues by type, preferred or contracted selection rate (and each separately), issues resolved per re-upload, UNSPSC suggestion accuracy
 - **Guardrails:** false-flag rate (offline and online), unreviewed AI changes (must be 0), zero-result search rate
 
 *Results: none yet. Eval results will be published in `docs/evals.md` (planned).*

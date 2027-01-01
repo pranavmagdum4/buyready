@@ -14,17 +14,18 @@
 - Have products show up when the customer's employees search.
 
 **Pains**
-- Errors appear at upload or publish time, and often one type at a time, so fixing the catalog takes several rounds.
-- Classification codes are tedious. The master file may have no UNSPSC code, an old one, or a code picked by someone who left.
-- Internal descriptions are full of abbreviations (`PEN BALLPT BLK MED 12/PK`) that make sense in the warehouse but not to a buyer.
+- Error reports say *what* is wrong, with field and line, but working out the *fix* is manual: looking up a UNSPSC code the customer accepts, or finding which unit of measure they have set up.
+- A catalog can pass the network's checks and then fail a customer's stricter rules, so problems come back after Sam thought the catalog was done.
+- Each correction means editing the source file and uploading a new version, without an easy view of what the new version fixed or broke.
+- Internal descriptions are full of abbreviations (`PEN BALLPT BLK MED 12/PK`). They pass validation and make sense in the warehouse, but buyers don't search for them.
 
-**Job to be done.** *When I prepare a catalog for a customer, I want to find and fix everything that will block or hurt it in one go, so I can publish it and move on.*
+**Job to be done.** *When I prepare a catalog for a customer, I want each problem to come with a fix I can check, and each re-upload to show what changed, so I can get to an accepted catalog and move on.*
 
-**What BuyReady gives Sam.** A single upload that returns every issue with a severity and a reason; UNSPSC and description suggestions to accept or reject; a buy-ready rate that says when the catalog is good enough.
+**What BuyReady gives Sam.** Every issue with a severity and a reason, checked against the buyer's accepted code and UOM lists; UNSPSC and description suggestions to accept or reject; quality flags (readability, implausible prices) beyond validity; a version history showing issues resolved, remaining and new; a buy-ready rate that says when the catalog is good enough.
 
-**Success looks like.** Fewer upload rounds; a high buy-ready rate before the customer sees the catalog.
+**Success looks like.** Less time and fewer upload rounds to reach a high buy-ready rate, before the customer sees the catalog.
 
-**To validate.** How many customers and formats a typical catalog manager handles; whether suppliers or buyers own UNSPSC fixes in practice; whether an AI suggestion is trusted more when the rationale is visible.
+**To validate.** How many customers and formats a typical catalog manager handles; whether suppliers or buyers own UNSPSC fixes in practice; whether an AI suggestion is trusted more when the rationale is visible; whether re-uploading is acceptable or inline editing is needed early.
 
 ---
 
@@ -70,6 +71,6 @@
 
 **What BuyReady gives Dana.** Preferred-supplier and threshold rules per UNSPSC class; a review queue of AI suggestions with confidence and rationale, where nothing applies without approval; a metrics page with the buy-ready rate, acceptance rate and false-flag guardrails, plus eval results showing how accurate the rules and suggestions are.
 
-**Success looks like.** Buy-ready rate rising; preferred-item selection rate rising; false-flag rate staying low.
+**Success looks like.** Buy-ready rate rising; preferred or contracted selection rate rising; false-flag rate staying low.
 
 **To validate.** Whether policy owners or a central catalog team do the review in practice; whether class-level (6-digit) policy is granular enough; which metrics a head of procurement actually asks for.

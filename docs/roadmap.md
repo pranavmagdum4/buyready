@@ -20,13 +20,15 @@ BuyReady has no users yet, so Reach can't be a user count. It is a **relative 1 
 | Feature | Reach | Impact | Confidence | Effort | RICE | Horizon |
 |---|---:|---:|---:|---:|---:|---|
 | F1 Catalog CSV ingestion + schema validation | 10 | 2 | 100% | 0.5 | **40.0** | Now |
+| F1 Re-upload as a new version, with resolved / remaining / new issues | 8 | 2 | 100% | 0.5 | **32.0** | Now |
 | F2 Deterministic quality rules | 10 | 3 | 100% | 1 | **30.0** | Now |
 | F5 Buyer search with contracted and preferred ranking | 8 | 2 | 80% | 0.5 | **25.6** | Now |
 | F6 Telemetry + metrics page | 8 | 1 | 100% | 0.5 | **16.0** | Now |
 | F4 Guided buying rules (preferred supplier, threshold routing) | 7 | 2 | 80% | 0.75 | **14.9** | Now |
 | F7 Labelled eval set + eval script | 6 | 2 | 100% | 1 | **12.0** | Now |
 | F3 AI enrichment + review queue | 8 | 2 | 50% | 1.5 | **5.3** | Now |
-| Issue dismissal ("false flag") with reason | 5 | 1 | 80% | 0.25 | **16.0** | Now (P1) |
+| Issue dismissal ("false flag") with reason, judgment-based rules only | 5 | 1 | 80% | 0.25 | **16.0** | Now (P1) |
+| Inline editing of item fields (price, UOM, description) | 7 | 2 | 80% | 1 | **11.2** | Next |
 | CIF and cXML catalog import | 6 | 2 | 80% | 1.5 | **6.4** | Next |
 | Supplier-side review of suggestions before publishing | 6 | 2 | 50% | 1 | **6.0** | Next |
 | Bulk accept of high-confidence suggestions (still human-triggered) | 5 | 1 | 80% | 0.5 | **8.0** | Next |
@@ -43,12 +45,14 @@ BuyReady has no users yet, so Reach can't be a user count. It is a **relative 1 
 
 F3 (AI enrichment) scores lowest of the MVP features because confidence in its impact is low until it is measured. It stays in **Now** because it is the product's core bet and F7 is what raises that confidence. F7 is built alongside F2 so the rule thresholds are tuned against labelled data rather than guessed.
 
+Inline editing scores higher than some Now items but waits for Next: re-upload already gives suppliers a complete fix loop that matches how they work today (edit the source file, upload a new version), and inline edits raise questions about syncing edits back to the supplier's master file.
+
 ## Now: MVP
 
 | Feature | Status |
 |---|---|
 | PM artifacts (problem, personas, PRD, roadmap, competitive review) | Done |
-| F1 Catalog ingestion | Planned |
+| F1 Catalog ingestion and re-upload versions | Planned |
 | F2 Quality rules | Planned |
 | F3 AI enrichment + review queue | Planned |
 | F4 Guided buying rules | Planned |
@@ -58,7 +62,7 @@ F3 (AI enrichment) scores lowest of the MVP features because confidence in its i
 
 ## Next
 
-CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs, time-to-buy-ready, roles and authentication.
+Inline editing of item fields, CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs (price changes, new and removed items), time-to-buy-ready, roles and authentication.
 
 ## Later
 

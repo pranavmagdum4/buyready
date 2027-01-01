@@ -18,9 +18,11 @@ Taken from [problem-statement.md](problem-statement.md#hypotheses-to-test).
 
 | # | Hypothesis | Evidence that would support it | Evidence that would refute it |
 |---|---|---|---|
-| H1 | Seeing all issues at once cuts upload attempts | | |
+| H1 | Proposed fixes with a rationale cut the time to buy-ready, compared with an error list alone | | |
 | H2 | Reviewers accept most high-confidence suggestions | | |
 | H4 | Ranking changes buyer choices without causing dead ends | | |
+
+H3 and H5 are tested with the eval set, not in sessions.
 
 ### Tasks
 

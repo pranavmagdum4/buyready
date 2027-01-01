@@ -1,6 +1,6 @@
 # Competitive review: catalog and guided buying
 
-*Compiled 2027-01-01 from **public documentation and marketing pages only**; no hands-on use of any product. Marketing pages describe what vendors claim, not verified behaviour, and they are marked "vendor claim" below. Features change often; check the linked sources before relying on any row.*
+*Compiled 2027-01-01 from **public documentation, public supplier guides and marketing pages only**; no hands-on use of any product. Marketing pages describe what vendors claim, not verified behaviour, and they are marked "vendor claim" below. Features change often; check the linked sources before relying on any row.*
 
 ## Scope
 
@@ -15,7 +15,9 @@ Three source-to-pay suites, compared on what BuyReady touches:
 | Capability | SAP Ariba | Coupa | Zycus |
 |---|---|---|---|
 | **Catalog formats** | CIF, cXML and BMEcat; the CIF header declares the commodity code format, for example `CODEFORMAT: UNSPSC` [A5] | CSV template with bulk loader in the Coupa Supplier Portal [C3] | Hosted, punchout and internal catalogs shown in one search (vendor claim) [Z2] |
-| **Upload validation** | Catalogs are validated on upload and publish; support articles list the upload errors a supplier may hit [A7]. Spot Buy content offers a downloadable error report [A9] | A "Verify Data" screen shows changes, highlighted, before finishing the upload [C3][C6] | Catalog lifecycle with approvals, versioning and a change summary (vendor claim) [Z3] |
+| **Validation rules** | Syntactic checks (required fields, number formats, price fields, parametric data) and semantic checks (currency, UOM, commodity codes, supplier ID). Buyers edit global rules or create supplier-specific ones, and suppliers can view or download a customer's rules before publishing [A11]. Two stages: network validation (errors, zero prices, high-level UNSPSC and UOM checks), then customer-specific rules that may be much stricter [A10] | UOMs must already be set up in the customer's instance [C3] | Policy enforcement shows each buyer only approved catalogs (vendor claim) [Z2] |
+| **Error reporting** | Errors listed with **description, field and line number for each error**, several at once [A10]. Support articles list the upload errors a supplier may hit [A7]; Spot Buy content offers a downloadable error report [A9] | A "Verify Data" screen shows changes, highlighted, before finishing the upload [C3][C6] | Catalog lifecycle with approvals, versioning and a change summary (vendor claim) [Z3] |
+| **Correcting errors** | Edit the original file and upload a new version to replace the existing catalog; the error screen also offers to edit an item from the error list [A10] | Edit items one by one or bulk-reload a corrected CSV [C3] | Not detailed in the public pages reviewed |
 | **UNSPSC handling** | Each item must have at least one commodity code, with no punctuation [A4]. Unknown codes fail with "Classification code UNSPSC xxxxxxxx is not known", and the fix is to look up valid values [A6] | UNSPSC per item; if no item-level code is available, use a Segment or Family code, and with the customer's agreement one Segment for the whole catalog [C3] | "Auto-classify catalog and punch-out items with the power of AI" (vendor claim) [Z3]; "AI classification" across the catalog lifecycle (vendor claim) [Z1] |
 | **Unit of measure** | UOM is a CIF body field [A4] | UOMs must already be set up in the customer's Coupa, otherwise items can't be saved or loaded; ISO preferred [C3][C6] | Not detailed in the public pages reviewed |
 | **Buyer approval of catalog** | Not detailed in the pages reviewed | Each catalog must be approved by the customer; the customer sees a summary of price increases, decreases, new and deactivated items [C4] | Catalog approvals and change summaries (vendor claim) [Z3] |
@@ -30,17 +32,22 @@ Three source-to-pay suites, compared on what BuyReady touches:
 
 **Where the suites are strong.** All three cover the full buying flow, approvals and supplier networks at a depth BuyReady won't try to match. Preferred-supplier steering and contracted-first search are already standard. For BuyReady they are the baseline, not the differentiator.
 
-**The gap BuyReady targets.** In the public documentation, catalog quality is mostly handled as **validation that passes or fails**. An unknown UNSPSC code produces an error and a pointer to the UNSPSC website [A6]; a UOM that isn't set up stops the item from loading [C3]. Zycus markets AI auto-classification [Z3], but the public pages don't say whether a human reviews the result, how confident the model is, or how accurate it has been.
+**Validation is not the gap.** SAP Ariba's catalog validation is mature. It has syntactic and semantic rules that buyers configure per supplier [A11], error lists with field and line numbers [A10], and a second, stricter stage of customer-specific rules [A10]. BuyReady should not claim to find errors that these suites miss, and its rules deliberately mirror the same kinds of check.
 
-BuyReady's position is to be **explicit and measurable** where these pages are silent:
-1. **All issues in one pass**, with severity, rather than failing at the first problem.
-2. **Suggestions, not silent fixes**: every AI proposal has a confidence and a rationale, and a human must accept it.
-3. **Published accuracy**: precision, recall and suggestion accuracy from a labelled eval set, in the repo.
-4. **Catalog quality tied to buying outcomes**: the buy-ready rate (North Star) sits next to the preferred-item selection rate on one metrics page.
+**The gap BuyReady targets: from "here is the error" to "here is a proposed fix".** In the pages reviewed, the fix is left to the supplier. The documented path is to edit the source file and upload a new version [A10], and for an unknown UNSPSC code, to look up valid values on the UNSPSC website [A6]. Zycus markets AI auto-classification [Z3], but the public pages don't say whether a human reviews the result, how confident the model is, or how accurate it has been.
 
-**What BuyReady should not do.** Compete on breadth (sourcing, invoicing, supplier networks) or claim AI accuracy it hasn't measured.
+**A second gap: validity is not quality.** The documented checks ask whether a value is allowed: present, well-formed, on an accepted list, non-zero. None of the pages reviewed describes checking whether a description is readable enough to be found, or whether a price is plausible compared with similar items in the same catalog. Coupa does show buyers price changes between catalog versions [C4], which is a different check.
 
-**Relevance to SAP Ariba specifically.** BuyReady's issue types map closely to the failure modes in SAP's own support articles (unknown UNSPSC, upload errors, the CIF code format). A natural next step is CIF import ([roadmap](roadmap.md), Next), so the same checks can run on a catalog before it reaches SAP Business Network.
+BuyReady's position:
+1. **Proposed fixes, reviewed by a human**: a UNSPSC code from the buyer's accepted list or a cleaner description, each with a confidence and a rationale. Nothing applies without an accept.
+2. **Measured accuracy**: precision, recall and suggestion accuracy from a labelled eval set, published in the repo.
+3. **Quality as well as validity**: readability checks, and price outliers computed within the same UNSPSC class, UOM and currency.
+4. **A visible fix loop**: each re-upload shows the issues resolved, remaining and new, matching the "upload a new version" workflow suppliers already follow [A10].
+5. **Catalog quality tied to buying outcomes**: the buy-ready rate (North Star) sits next to the preferred or contracted selection rate on one metrics page.
+
+**What BuyReady should not do.** Compete on breadth (sourcing, invoicing, supplier networks) or on validation coverage, or claim AI accuracy it hasn't measured.
+
+**Relevance to SAP Ariba specifically.** BuyReady's issue types map onto the check categories in SAP's own documentation: required fields and price fields (syntactic), and currency, UOM and commodity codes (semantic) [A11]. Its "buyer's accepted list" mirrors customer-specific validation rules [A10]. A natural next step is CIF import ([roadmap](roadmap.md), Next), so that suggested fixes and quality checks can run on a catalog before it reaches SAP Business Network.
 
 ## Sources
 
@@ -54,6 +61,8 @@ BuyReady's position is to be **explicit and measurable** where these pages are s
 - [A7] SAP support, *I received an error when uploading a catalog*: https://support.ariba.com/item/view/KB0397724/markdown
 - [A8] SAP Help, *Guided buying parameters*: https://help.sap.com/docs/buying-invoicing/guided-buying-administration/guided-buying-parameters-ef4c199e9e2b401a8211585084d4d916
 - [A9] SAP Help, *Content Management for SAP Ariba Spot Buy* (PDF): https://help.sap.com/doc/99055e69a77942a4907481ff1cfc1c7e/2511/en-US/MasterContentManagementAndSupplierPricing.pdf
+- [A10] SAP Ariba, *Creating and Publishing Static Catalogs*, supplier guide published by the City of Edmonton (PDF): https://edmonton.ca/sites/default/files/public-files/assets/SAPAribaCreatingandPublishingStaticCatalogs.pdf
+- [A11] SAP Learning, *Setting up catalog validation*: https://learning.sap.com/courses/loading-catalogs/setting-up-catalog-validation_eb484659-d3ea-4c76-891a-93dda33f4997
 
 **Coupa**
 - [C1] Coupa, *Procurement*: https://coupa.com/products/procure-to-pay/procurement
