@@ -18,10 +18,11 @@ export function setRole(role) {
 }
 
 export class ApiError extends Error {
-  constructor(status, message, code) {
+  constructor(status, message, code, detail) {
     super(message);
     this.status = status;
     this.code = code;
+    this.detail = detail; // the structured detail, e.g. a cost preview (428) or the current item (409)
   }
 }
 
@@ -42,15 +43,19 @@ async function request(path, { method = "GET", body, form } = {}) {
   if (!response.ok) {
     let detail = response.statusText;
     let code;
+    let structured;
     try {
       const data = await response.json();
       if (typeof data.detail === "string") detail = data.detail;
-      else if (data.detail?.message) ({ message: detail, code } = data.detail);
+      else if (data.detail?.message) {
+        ({ message: detail, code } = data.detail);
+        structured = data.detail;
+      }
       else if (Array.isArray(data.detail)) detail = data.detail.map((d) => d.msg).join("; ");
     } catch {
       /* not JSON */
     }
-    throw new ApiError(response.status, detail, code);
+    throw new ApiError(response.status, detail, code, structured);
   }
   const type = response.headers.get("content-type") || "";
   return type.includes("application/json") ? response.json() : response;
@@ -73,10 +78,31 @@ export const api = {
   },
   dismiss: (issueId, reason) => request(`/issues/${issueId}/dismiss`, { method: "POST", body: { reason } }),
   suggestions: (id, params) => request(`/catalogs/${id}/suggestions?${new URLSearchParams(params)}`),
-  generate: (id) => request(`/catalogs/${id}/suggestions/generate`, { method: "POST", body: {} }),
+  previewRun: (id) => request(`/catalogs/${id}/suggestions/preview`, { method: "POST", body: {} }),
+  // A paid provider needs the confirmed maximum cost; the server refuses if its own estimate is higher.
+  generate: (id, confirmMaxCostUsd) =>
+    request(`/catalogs/${id}/suggestions/generate`, {
+      method: "POST",
+      body: confirmMaxCostUsd ? { confirm_max_cost_usd: confirmMaxCostUsd } : {},
+    }),
   accept: (sid) => request(`/suggestions/${sid}/accept`, { method: "POST" }),
   reject: (sid, reason) => request(`/suggestions/${sid}/reject`, { method: "POST", body: { reason } }),
   shown: (ids) => request("/suggestions/shown", { method: "POST", body: { suggestion_ids: ids } }),
+  policies: () => request("/policies"),
+  setPreferred: (cls, supplierId) =>
+    request(`/policies/preferred/${cls}`, { method: "PUT", body: { supplier_id: supplierId } }),
+  removePreferred: (cls) => request(`/policies/preferred/${cls}`, { method: "DELETE" }),
+  setThreshold: (scope, amount) => request(`/policies/thresholds/${scope}`, { method: "PUT", body: { amount } }),
+  removeThreshold: (scope) => request(`/policies/thresholds/${scope}`, { method: "DELETE" }),
+  search: (q) => request(`/search?${new URLSearchParams({ q })}`),
+  select: (itemId, query, rank) => request(`/items/${itemId}/select`, { method: "POST", body: { query, rank } }),
+  // Only the item, quantity and the token of what the buyer saw. The server prices and routes it.
+  previewRequest: (itemId, quantity) =>
+    request("/requests/preview", { method: "POST", body: { item_id: itemId, quantity } }),
+  submitRequest: (itemId, quantity, itemToken) =>
+    request("/requests", { method: "POST", body: { item_id: itemId, quantity, item_token: itemToken } }),
+  requests: () => request("/requests"),
+  metrics: (window) => request(`/metrics?${new URLSearchParams({ window })}`),
   // Fetched (not a plain link) so the role header is sent and the download is logged against it.
   downloadCsv: async (id) => {
     const response = await request(`/catalogs/${id}/export.csv`);

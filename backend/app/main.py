@@ -7,9 +7,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
-from app import __version__, catalogs, suggestions
+from app import __version__, buying, catalogs, metrics, suggestions
 from app.config import RuleConfig, UploadLimits, default_rule_config
 from app.db import Database
 from app.ingest import SchemaError, template_csv
@@ -24,11 +24,35 @@ class DismissRequest(BaseModel):
 
 class GenerateRequest(BaseModel):
     kinds: list[str] = Field(default_factory=lambda: list(suggestions.KINDS))
-    limit: int = Field(default=suggestions.DEFAULT_LIMIT, ge=1, le=500)
+    # Default: 10 items for paid providers, 100 for the free baseline.
+    limit: int | None = Field(default=None, ge=1, le=500)
+    # Paid providers only: the maximum cost the user saw and confirmed, as a decimal string.
+    confirm_max_cost_usd: str | None = Field(default=None, max_length=20)
 
 
 class RejectRequest(BaseModel):
     reason: str | None = None
+
+
+class PreferredRequest(BaseModel):
+    supplier_id: str = Field(max_length=100)
+
+
+class ThresholdRequest(BaseModel):
+    amount: str | int = Field(description='Decimal amount as a string, for example "1000.00"')
+
+
+class SelectRequest(BaseModel):
+    query: str | None = Field(default=None, max_length=200)
+    rank: int | None = None
+
+
+class PurchaseRequest(BaseModel):
+    """Only the item, the quantity and the token of the item the buyer saw. Any price, total or status
+    the browser adds is ignored: the server recomputes everything."""
+    item_id: StrictInt
+    quantity: StrictInt
+    item_token: str | None = Field(default=None, max_length=64)
 
 
 class ShownRequest(BaseModel):
@@ -74,6 +98,19 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
     @app.exception_handler(suggestions.ProviderUnavailable)
     def _provider_unavailable(_: Request, exc: suggestions.ProviderUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": f"Suggestion provider unavailable: {exc}"})
+
+    @app.exception_handler(suggestions.ConfirmationRequired)
+    def _confirm(_: Request, exc: suggestions.ConfirmationRequired) -> JSONResponse:
+        return JSONResponse(status_code=428, content={"detail": {"message": str(exc), "preview": exc.preview}})
+
+    @app.exception_handler(buying.Forbidden)
+    def _forbidden(_: Request, exc: buying.Forbidden) -> JSONResponse:
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(buying.StaleItem)
+    def _stale(_: Request, exc: buying.StaleItem) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": {"message": str(exc), "code": exc.code,
+                                                                 "current": exc.current}})
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -131,16 +168,25 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
         return Response(text, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
+    def _kinds(body: GenerateRequest) -> tuple[str, ...]:
+        unknown = set(body.kinds) - set(suggestions.KINDS)
+        if unknown or not body.kinds:
+            raise HTTPException(400, f"kinds must be a non-empty subset of {list(suggestions.KINDS)}")
+        return tuple(k for k in suggestions.KINDS if k in body.kinds)
+
+    @app.post("/api/catalogs/{catalog_id}/suggestions/preview")
+    def preview_suggestions(catalog_id: int, body: GenerateRequest | None = None) -> dict:
+        body = body or GenerateRequest()
+        return suggestions.preview(app.state.db, app.state.provider_factory, catalog_id, app.state.rule_config,
+                                   _kinds(body), body.limit)
+
     @app.post("/api/catalogs/{catalog_id}/suggestions/generate")
     def generate_suggestions(catalog_id: int, body: GenerateRequest | None = None,
                              x_actor_role: str | None = Header(None)) -> dict:
         body = body or GenerateRequest()
-        unknown = set(body.kinds) - set(suggestions.KINDS)
-        if unknown or not body.kinds:
-            raise HTTPException(400, f"kinds must be a non-empty subset of {list(suggestions.KINDS)}")
-        kinds = tuple(k for k in suggestions.KINDS if k in body.kinds)
         return suggestions.generate(app.state.db, app.state.provider_factory, catalog_id, app.state.rule_config,
-                                    _role(x_actor_role, "policy_owner"), kinds, body.limit)
+                                    _role(x_actor_role, "policy_owner"), _kinds(body), body.limit,
+                                    body.confirm_max_cost_usd)
 
     @app.get("/api/catalogs/{catalog_id}/suggestions")
     def get_suggestions(catalog_id: int, status: str | None = "open", kind: str | None = None,
@@ -161,6 +207,58 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
                           x_actor_role: str | None = Header(None)) -> dict:
         return suggestions.reject(app.state.db, suggestion_id, (body or RejectRequest()).reason,
                                   _role(x_actor_role, "policy_owner"))
+
+    # --- guided buying policy (F4) ---------------------------------------------------
+
+    @app.get("/api/policies")
+    def get_policies() -> dict:
+        return buying.get_policy(app.state.db, app.state.rule_config)
+
+    @app.put("/api/policies/preferred/{unspsc_class}")
+    def put_preferred(unspsc_class: str, body: PreferredRequest, x_actor_role: str | None = Header(None)) -> dict:
+        return buying.set_preferred(app.state.db, unspsc_class, body.supplier_id, _role(x_actor_role, "policy_owner"))
+
+    @app.delete("/api/policies/preferred/{unspsc_class}")
+    def delete_preferred(unspsc_class: str, x_actor_role: str | None = Header(None)) -> dict:
+        return buying.remove_preferred(app.state.db, unspsc_class, _role(x_actor_role, "policy_owner"))
+
+    @app.put("/api/policies/thresholds/{scope}")
+    def put_threshold(scope: str, body: ThresholdRequest, x_actor_role: str | None = Header(None)) -> dict:
+        return buying.set_threshold(app.state.db, scope, body.amount, _role(x_actor_role, "policy_owner"))
+
+    @app.delete("/api/policies/thresholds/{scope}")
+    def delete_threshold(scope: str, x_actor_role: str | None = Header(None)) -> dict:
+        return buying.remove_threshold(app.state.db, scope, _role(x_actor_role, "policy_owner"))
+
+    # --- buyer search and requests (F5) --------------------------------------------------
+
+    @app.get("/api/search")
+    def search(q: str = "", x_actor_role: str | None = Header(None)) -> dict:
+        return buying.search(app.state.db, q, _role(x_actor_role, "employee_buyer"))
+
+    @app.post("/api/items/{item_id}/select")
+    def select_item(item_id: int, body: SelectRequest | None = None, x_actor_role: str | None = Header(None)) -> dict:
+        body = body or SelectRequest()
+        return buying.select(app.state.db, item_id, _role(x_actor_role, "employee_buyer"), body.query, body.rank)
+
+    @app.post("/api/requests/preview")
+    def preview_request(body: PurchaseRequest) -> dict:
+        return buying.preview_request(app.state.db, body.item_id, body.quantity)
+
+    @app.post("/api/requests", status_code=201)
+    def submit_request(body: PurchaseRequest, x_actor_role: str | None = Header(None)) -> dict:
+        return buying.submit_request(app.state.db, body.item_id, body.quantity, body.item_token,
+                                     _role(x_actor_role, "employee_buyer"))
+
+    @app.get("/api/requests")
+    def get_requests() -> list[dict]:
+        return buying.list_requests(app.state.db)
+
+    # --- metrics (F6) --------------------------------------------------------------
+
+    @app.get("/api/metrics")
+    def get_metrics(window: str = "all") -> dict:
+        return metrics.compute(app.state.db, window)
 
     @app.get("/api/events")
     def get_events(event_type: str | None = None) -> list[dict]:

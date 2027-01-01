@@ -1,0 +1,22 @@
+supplier_id,supplier_name,supplier_part_id,description,unit_price,currency,uom,unspsc_code,manufacturer,manufacturer_part_id,short_name,lead_time_days,contract_id
+SFS,Summit Facility Supply,SFS-100,"All purpose cleaner, spray, 32 oz",3.95,USD,BT,47131805,Brisk Clean,BC-AP32,All purpose cleaner,3,
+SFS,Summit Facility Supply,SFS-101,"All purpose cleaner, concentrate, 1 gallon",11.50,USD,GL,47131805,Brisk Clean,BC-APC1G,Cleaner concentrate,3,CT-SFS-2027
+SFS,Summit Facility Supply,SFS-102,"Glass cleaner, streak free, 32 oz",3.80,USD,BT,47131824,Brisk Clean,BC-GL32S,Glass cleaner,3,
+SFS,Summit Facility Supply,SFS-103,"Disinfectant wipes, lemon scent, canister of 80",6.20,USD,EA,47131803,Brisk Clean,BC-DW80,Disinfectant wipes,3,CT-SFS-2027
+SFS,Summit Facility Supply,SFS-104,"Degreaser, citrus, 1 gallon",14.90,USD,GL,47131821,Brisk Clean,BC-DGC1G,Citrus degreaser,3,CT-SFS-2027
+SFS,Summit Facility Supply,SFS-105,"Toilet bowl cleaner, 24 oz",3.40,USD,BT,47131829,Brisk Clean,BC-TB24S,Toilet bowl cleaner,3,
+SFS,Summit Facility Supply,SFS-106,"Nitrile gloves, powder free, size M, box of 100",9.80,USD,BX,46181500,Tidewater Safety,TS-NG100M-B,Nitrile gloves M,4,CT-SFS-2027
+SFS,Summit Facility Supply,SFS-107,"Nitrile gloves, powder free, size L, box of 100",9.80,USD,BX,46181500,Tidewater Safety,TS-NG100L,Nitrile gloves L,4,CT-SFS-2027
+SFS,Summit Facility Supply,SFS-108,"Safety vest, hi-vis, class 2, size XL",8.75,USD,EA,46181500,Tidewater Safety,TS-SV2XL,Hi-vis vest XL,4,
+SFS,Summit Facility Supply,SFS-109,"Safety goggles, anti-fog, indirect vent",5.90,USD,EA,46181804,Tidewater Safety,TS-GG2,Vented safety goggles,4,
+SFS,Summit Facility Supply,SFS-110,"Safety glasses, clear lens, wraparound",3.25,USD,EA,46181804,Tidewater Safety,TS-SG1,Safety glasses,4,
+SFS,Summit Facility Supply,SFS-111,"LED bulb, A19, 9 W, 2700 K, pack of 4",7.95,USD,PK,39101600,Lumen & Co,LC-A19-4B,LED bulbs 4-pack,4,
+SFS,Summit Facility Supply,SFS-112,"LED tube, T8, 4 ft, 15 W, ballast bypass",6.40,USD,EA,39101600,Lumen & Co,LC-T8LED,LED T8 tube,4,
+SFS,Summit Facility Supply,SFS-113,"Screwdriver set, 8 piece, precision",18.50,USD,ST,27111700,Ridgeway Tools,RT-SD8,Precision screwdriver set,6,
+SFS,Summit Facility Supply,SFS-114,"Adjustable wrench, 8 inch, chrome",11.20,USD,EA,27111700,Ridgeway Tools,RT-AW8,Adjustable wrench,6,
+SFS,Summit Facility Supply,SFS-115,"Wood screws, #10 x 2 inch, box of 100",6.80,USD,BX,31161500,Ridgeway Tools,RT-WS10,Wood screws,6,
+SFS,Summit Facility Supply,SFS-116,"Ballpoint pen, blue ink, medium point",0.99,USD,EA,44121704,Inkwell,IW-BP-B,Blue ballpoint pen,5,
+SFS,Summit Facility Supply,SFS-117,"Copy paper, letter size, 20 lb, 500 sheets",5.70,USD,RM,14111507,Brightsheet,BS-LTR20,Letter copy paper,5,
+SFS,Summit Facility Supply,SFS-118,"Wireless optical mouse, 3 buttons, USB receiver",15.50,USD,EA,43211708,Corelink,CL-WM3,Wireless mouse,5,
+SFS,Summit Facility Supply,SFS-119,MOP HEAD COTTON LG,7.50,USD,EA,47131500,Brisk Clean,BC-MOPL,,6,
+SFS,Summit Facility Supply,SFS-120,"Floor squeegee, rubber blade, 24 inch",21.00,USD,EACH,47131600,Brisk Clean,BC-SQ24,Floor squeegee,6,

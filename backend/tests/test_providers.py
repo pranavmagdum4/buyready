@@ -6,9 +6,11 @@ from types import SimpleNamespace
 import anthropic
 import httpx2
 import pytest
+from decimal import Decimal
 
 from app.config import default_rule_config
-from app.providers import CodeOption, ItemContext, ProviderError, provider_from_env
+from app.costs import ModelInfo
+from app.providers import CodeOption, ItemContext, ProviderError, Usage, provider_from_env
 from app.providers.baseline import BaselineProvider
 from app.providers.claude import ClaudeProvider
 from app.providers.gemini import GeminiProvider
@@ -99,85 +101,162 @@ class FakeMessages:
         return self.response
 
 
-def claude_response(payload, stop_reason="end_turn", model="claude-opus-5-6"):
+def claude_response(payload, stop_reason="end_turn", model="claude-haiku-5-5", usage=(1200, 80)):
     text = payload if isinstance(payload, str) else json.dumps(payload)
     return SimpleNamespace(stop_reason=stop_reason, model=model,
+                           usage=SimpleNamespace(input_tokens=usage[0], output_tokens=usage[1],
+                                                 cache_creation_input_tokens=None, cache_read_input_tokens=0),
                            content=[SimpleNamespace(type="thinking", thinking=""),
                                     SimpleNamespace(type="text", text=text)])
 
 
-def claude_with(messages, fallbacks=True):
-    client = SimpleNamespace(messages=messages, beta=SimpleNamespace(messages=messages))
-    return ClaudeProvider("claude-opus-5-6", fallbacks=fallbacks, client=client)
+def claude_with(messages, model="claude-haiku-5-5", fallbacks=True):
+    plain, beta = messages, FakeMessages()
+    if isinstance(messages, tuple):
+        plain, beta = messages
+    client = SimpleNamespace(messages=plain, beta=SimpleNamespace(messages=beta))
+    return ClaudeProvider(model, fallbacks=fallbacks, client=client)
 
 
-def test_claude_parses_structured_output_and_records_the_model_that_answered():
-    messages = FakeMessages(claude_response({"code": "43211708", "confidence": 0.9, "rationale": "A mouse."},
-                                            model="claude-opus-4-8"))
-    result = claude_with(messages).suggest_unspsc(item("Wireless mouse"), OPTIONS)
-    assert (result.value, result.confidence, result.model) == ("43211708", 0.9, "claude-opus-4-8")
+GOOD = {"code": "43211708", "confidence": 0.9, "rationale": "A mouse."}
+
+
+def test_claude_defaults_to_haiku_at_low_effort_without_fallbacks():
+    messages = FakeMessages(claude_response(GOOD))
+    provider = claude_with(messages, model="")
+    assert provider.model == "claude-haiku-5-5" and provider.paid
+    result = provider.suggest_unspsc(item("Wireless mouse"), OPTIONS)
+    assert (result.value, result.confidence) == ("43211708", 0.9)
     sent = messages.kwargs
-    assert sent["betas"] == ["server-side-fallback-2026-07-01"] and sent["fallbacks"] == "default"
-    assert sent["output_config"]["effort"] == "low"
-    assert sent["output_config"]["format"]["type"] == "json_schema"
-    assert sent["system"] == UNSPSC_SYSTEM and "thinking" not in sent
-    assert "Wireless mouse" not in sent["system"]
+    assert sent["model"] == "claude-haiku-5-5"
+    assert sent["max_tokens"] == 1000
+    assert sent["output_config"] == {"effort": "low", "format": {"type": "json_schema",
+                                                                 "schema": unspsc_schema(OPTIONS)}}
+    assert "betas" not in sent and "fallbacks" not in sent   # Haiku 5.5 has no server-side fallback
+    assert "thinking" not in sent and "temperature" not in sent
+    assert sent["system"] == UNSPSC_SYSTEM and "Wireless mouse" not in sent["system"]
 
 
-def test_claude_without_fallbacks_uses_the_plain_endpoint():
-    messages = FakeMessages(claude_response({"description": None, "confidence": 0.8, "rationale": "Clear."}))
-    result = claude_with(messages, fallbacks=False).clean_description(item("Ballpoint pen, blue"))
-    assert result.value is None and "betas" not in messages.kwargs
+def test_claude_reports_usage_and_the_model_that_answered():
+    result = claude_with(FakeMessages(claude_response(GOOD, usage=(1500, 120)))).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert result.usage.input_tokens == 1500 and result.usage.output_tokens == 120
+    assert result.usage.model == "claude-haiku-5-5"
 
 
-@pytest.mark.parametrize("response, error, message", [
-    (claude_response("not json"), None, "not valid JSON"),
-    (claude_response("[1, 2]"), None, "not a JSON object"),
-    (claude_response({}, stop_reason="refusal"), None, "refusal"),
-    (claude_response({}, stop_reason="max_tokens"), None, "max_tokens"),
-    (None, anthropic.APITimeoutError(request=httpx2.Request("POST", "https://api.anthropic.com")), "timed out"),
-    (None, anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com")), "reach"),
+def test_claude_sends_fallbacks_only_to_models_that_support_them():
+    plain, beta = FakeMessages(), FakeMessages(claude_response(GOOD, model="claude-opus-4-8"))
+    result = claude_with((plain, beta), model="claude-opus-5-6").suggest_unspsc(item("Mouse"), OPTIONS)
+    assert beta.kwargs["betas"] == ["server-side-fallback-2026-07-01"] and beta.kwargs["fallbacks"] == "default"
+    assert plain.kwargs is None and result.model == "claude-opus-4-8"
+    off = FakeMessages(claude_response(GOOD))
+    claude_with(off, model="claude-opus-5-6", fallbacks=False).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert "betas" not in off.kwargs
+
+
+def test_claude_client_never_retries(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-placeholder-not-a-key")
+    provider = ClaudeProvider("claude-haiku-5-5")  # builds the real client; makes no request
+    assert provider.client.max_retries == 0
+
+
+def test_claude_refuses_a_model_with_no_price():
+    with pytest.raises(ProviderError, match="No price configured for model 'claude-unknown-9'"):
+        ClaudeProvider("claude-unknown-9", client=SimpleNamespace())
+
+
+@pytest.mark.parametrize("stop_reason, outcome, message", [
+    ("refusal", "refused", "declined"),
+    ("max_tokens", "max_tokens", "1000-token limit"),
+    ("schema_enforcement_failed", "error", "schema_enforcement_failed"),
 ])
-def test_claude_failures_become_provider_errors(response, error, message):
-    with pytest.raises(ProviderError, match=message):
+def test_claude_failed_responses_are_errors_that_keep_their_usage(stop_reason, outcome, message):
+    response = claude_response({}, stop_reason=stop_reason, usage=(900, 1000))
+    with pytest.raises(ProviderError, match=message) as caught:
+        claude_with(FakeMessages(response)).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert caught.value.outcome == outcome and caught.value.billing == "usage"
+    assert (caught.value.usage.input_tokens, caught.value.usage.output_tokens) == (900, 1000)
+
+
+@pytest.mark.parametrize("response, error, message, billing", [
+    (claude_response("not json"), None, "not valid JSON", "usage"),
+    (claude_response("[1, 2]"), None, "not a JSON object", "usage"),
+    (None, anthropic.APITimeoutError(request=httpx2.Request("POST", "https://api.anthropic.com")), "timed out",
+     "worst_case"),
+    (None, anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com")), "reach",
+     "worst_case"),
+])
+def test_claude_failures_become_provider_errors(response, error, message, billing):
+    with pytest.raises(ProviderError, match=message) as caught:
         claude_with(FakeMessages(response, error)).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert caught.value.billing == billing
+
+
+def test_claude_error_messages_never_include_the_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-SECRET-VALUE")
+    error = anthropic.APIConnectionError(message="failed with key sk-test-SECRET-VALUE",
+                                         request=httpx2.Request("POST", "https://api.anthropic.com"))
+    with pytest.raises(ProviderError) as caught:
+        claude_with(FakeMessages(error=error)).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert "SECRET" not in str(caught.value)
+
+
+def test_claude_costs():
+    provider = claude_with(FakeMessages())
+    assert provider.price(Usage(10_000, 1_000)) == Decimal("0.0015")       # $0.10 in, $0.50 out per MTok
+    assert provider.price(Usage(100_000, 0)) == Decimal("0.01")            # exactly 100K: normal rate
+    assert provider.price(Usage(100_001, 0)) == Decimal("0.0500005")       # above 100K: $0.50 per MTok
+    worst = provider.worst_case_usd("unspsc", item("Wireless optical mouse"), OPTIONS)
+    assert Decimal("0.0005") < worst < Decimal("0.002")          # 1,000 output tokens dominate
+    opus = claude_with(FakeMessages(), model="claude-opus-5-6")
+    assert opus.worst_case_usd("unspsc", item("Mouse"), OPTIONS) > 40 * worst  # plus a possible fallback
 
 
 # --- Gemini against a fake client ----------------------------------------------------------
 
 
+GEMINI_PRICE = {"gemini-test-model": ModelInfo(Decimal("0.30"), Decimal("2.50"))}
+
+
 class FakeModels:
-    def __init__(self, text=None, error=None):
-        self.text, self.error, self.kwargs = text, error, None
+    def __init__(self, text=None, error=None, usage=(500, 40)):
+        self.text, self.error, self.kwargs, self.usage = text, error, None, usage
 
     def generate_content(self, **kwargs):
         self.kwargs = kwargs
         if self.error:
             raise self.error
-        return SimpleNamespace(text=self.text)
+        meta = SimpleNamespace(prompt_token_count=self.usage[0], candidates_token_count=self.usage[1],
+                               thoughts_token_count=None)
+        return SimpleNamespace(text=self.text, usage_metadata=meta)
 
 
-def test_gemini_parses_json_and_sends_a_schema():
+def gemini(models):
+    return GeminiProvider("gemini-test-model", "", client=SimpleNamespace(models=models), models=GEMINI_PRICE)
+
+
+def test_gemini_parses_json_caps_output_and_reports_usage():
     models = FakeModels(json.dumps({"code": "43211706", "confidence": 0.7, "rationale": "Keyboard."}))
-    provider = GeminiProvider("gemini-test-model", "", client=SimpleNamespace(models=models))
-    result = provider.suggest_unspsc(item("USB keyboard"), OPTIONS)
+    result = gemini(models).suggest_unspsc(item("USB keyboard"), OPTIONS)
     assert (result.value, result.model) == ("43211706", "gemini-test-model")
+    assert (result.usage.input_tokens, result.usage.output_tokens) == (500, 40)
     config = models.kwargs["config"]
     assert config.response_mime_type == "application/json" and config.system_instruction == UNSPSC_SYSTEM
+    assert config.max_output_tokens == 1000
 
 
 @pytest.mark.parametrize("models", [FakeModels("{oops"), FakeModels(None), FakeModels(error=RuntimeError("500"))])
 def test_gemini_failures_become_provider_errors(models):
-    provider = GeminiProvider("gemini-test-model", "", client=SimpleNamespace(models=models))
     with pytest.raises(ProviderError):
-        provider.clean_description(item("BLK PEN"))
+        gemini(models).clean_description(item("BLK PEN"))
 
 
-def test_gemini_needs_a_model_and_a_key():
+def test_gemini_refuses_without_a_price_a_model_or_a_key():
+    with pytest.raises(ProviderError, match="No price configured"):
+        GeminiProvider("gemini-test-model", "key")  # no Gemini price in the default table
     with pytest.raises(ProviderError, match="GEMINI_MODEL"):
         GeminiProvider("", "key")
     with pytest.raises(ProviderError, match="GEMINI_API_KEY"):
-        GeminiProvider("gemini-test-model", "")
+        GeminiProvider("gemini-test-model", "", models=GEMINI_PRICE)
 
 
 # --- factory -------------------------------------------------------------------------
@@ -192,3 +271,11 @@ def test_factory_rejects_an_unknown_provider(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "oracle")
     with pytest.raises(ProviderError, match="Unknown LLM_PROVIDER"):
         provider_from_env()
+
+
+def test_factory_builds_claude_on_haiku_by_default(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "claude")
+    monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-placeholder-not-a-key")
+    provider = provider_from_env()  # no request is made
+    assert provider.model == "claude-haiku-5-5" and provider.fallbacks is False

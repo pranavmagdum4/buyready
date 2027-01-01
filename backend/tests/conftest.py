@@ -11,6 +11,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.config import UploadLimits  # noqa: E402
 from app.main import create_app  # noqa: E402
 
+# Importing app.main loads the developer's .env. Drop any real keys so no test can reach a paid API.
+for _name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY"):
+    os.environ.pop(_name, None)
+os.environ["LLM_PROVIDER"] = "baseline"
+
 
 @pytest.fixture
 def client(tmp_path):

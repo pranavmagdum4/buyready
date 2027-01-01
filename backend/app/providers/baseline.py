@@ -7,6 +7,7 @@ confidence is a *match score*: a keyword-overlap heuristic, not a probability.
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from app.providers.base import CodeOption, ItemContext, RawProposal
 
@@ -78,9 +79,16 @@ ACRONYMS = frozenset({"AA", "AAA", "AC", "DC", "DVD", "HD", "HDD", "HDMI", "IT",
 class BaselineProvider:
     name = "baseline"
     model = "keyword-baseline-v1"
+    paid = False
     confidence_kind = "match_score"
     unspsc_prompt_version = "keywords-v1"
     description_prompt_version = "abbreviations-v1"
+
+    def worst_case_usd(self, kind, item, options) -> Decimal:
+        return Decimal(0)
+
+    def price(self, usage) -> Decimal:
+        return Decimal(0)
 
     def suggest_unspsc(self, item: ItemContext, options: list[CodeOption]) -> RawProposal:
         text = " " + re.sub(r"[^a-z0-9-]+", " ", f"{item.description} {item.short_name}".lower()) + " "

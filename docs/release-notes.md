@@ -30,7 +30,24 @@ BuyReady uses [semantic versioning](https://semver.org). Versions before 1.0 may
 - Synthetic `data/sample_catalog.csv` (55 rows)
 - 189 automated tests, all with fake providers
 
+- Cost guard for paid providers: Claude defaults to `claude-haiku-5-5` at low effort, with no server-side fallbacks (Haiku 5.5 has none), `max_retries=0` and 1,000 output tokens; hitting the limit or a refusal is an error for that item, not retried
+- Cost guard: model prices in config with the date checked; a model with no price is refused (Gemini until a price is added); a paid run asks about 10 items by default and needs confirmation of the item count, model and estimated maximum cost; the server refuses if its estimate is higher than what was confirmed
+- Cost guard: every paid call recorded with tokens, estimated cost and the amount charged to the budget, including failed calls that return usage; `LLM_BUDGET_USD` (default 0.50) kept across restarts; a run stops before a call whose worst case exceeds what's left; timeouts charged at worst case
+- F4 Buying policy: preferred supplier per UNSPSC class, global threshold with per-class overrides, changes limited to the policy owner and logged as `policy_changed` with before and after
+- F4 Approval routing in decimal arithmetic, shown before submission and recalculated on the server at submission; exactly at the threshold is within policy; any price, total or status sent by the browser is ignored; 409 with a clear message for a superseded, changed or no-longer-buy-ready item
+- F4 Preferred-alternative prompt with a Switch button, same commodity code first
+- F5 Search across the active version of every catalog, buy-ready items only, with accepted fixes; ranked by tier (contracted, preferred, other), relevance and price, with badges and a "why this rank" explanation; every search logged with its result count
+- F6 Metrics page: north star, input and guardrail metrics, each with definition, numerator, denominator, window and source; "no data yet" for zero denominators; AI spend and budget left; labelled "Demo data, not real usage" for sample data and the developer's own clicks
+- UI: Search and request, Policies and Metrics screens; paid-run confirmation in the review queue
+- Two more synthetic catalogs, `data/sample_catalog_harborline.csv` (24 rows) and `data/sample_catalog_summit.csv` (21 rows), overlapping with the first
+- 270 automated tests, all with fake providers or the baseline
+
+### Fixed
+- The baseline's "Match score 0.00" no longer shows on no-match cards
+- Upload and issues: the "Resolved" stat card and the re-upload comparison no longer look contradictory; the card is now "Fixed in BuyReady" (accepted suggestions in this version) and the comparison reads "fixed by this upload / still open / new in this version"
+
 ### Changed
+- PRD v0.4: US-3.7 cost guard; F4, F5 and F6 specified as built (threshold boundary, server-side recalculation, 409s, ranking tie-break, result explanations, metric sources, AI spend, demo label)
 - PRD v0.3: F3 rewritten (separate generate action, no-match, untrusted text, provenance, 409 refusals, whole-version re-run), US-1.4 added, known limitations
 - PRD v0.2: repositioned from validation to proposed fixes and quality checks; re-upload versioning; accepted code and UOM lists; price outlier and dismissal rules specified in full; selection metrics split into preferred, contracted and either
 

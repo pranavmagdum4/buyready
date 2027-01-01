@@ -2,12 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { api, getRole, ROLES, setRole } from "./api.js";
 import UploadIssues from "./components/UploadIssues.jsx";
 import ReviewQueue from "./components/ReviewQueue.jsx";
+import Search from "./components/Search.jsx";
+import Policies from "./components/Policies.jsx";
+import Metrics from "./components/Metrics.jsx";
 import { ErrorBanner, Loading } from "./components/States.jsx";
 
-// Routes: #/new, #/catalog/<id>/issues, #/catalog/<id>/review
+// Routes: #/new, #/catalog/<id>/issues, #/catalog/<id>/review, #/search, #/policies, #/metrics
+const SECTIONS = ["search", "policies", "metrics"];
+
 function parseHash() {
+  const section = /^#\/(\w+)/.exec(window.location.hash)?.[1];
+  if (SECTIONS.includes(section)) return { section, catalogId: null, screen: null };
   const match = /^#\/catalog\/(\d+)\/(issues|review)/.exec(window.location.hash);
-  return match ? { catalogId: Number(match[1]), screen: match[2] } : { catalogId: null, screen: "issues" };
+  return match
+    ? { section: "catalog", catalogId: Number(match[1]), screen: match[2] }
+    : { section: "catalog", catalogId: null, screen: "issues" };
 }
 
 function go(catalogId, screen = "issues") {
@@ -21,6 +30,11 @@ export default function App() {
   const [catalog, setCatalog] = useState(null);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState(null);
+  const [lastCatalogId, setLastCatalogId] = useState(null);
+
+  useEffect(() => {
+    if (route.catalogId) setLastCatalogId(route.catalogId);
+  }, [route.catalogId]);
 
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
@@ -82,31 +96,23 @@ export default function App() {
           <span className="brand-name">BuyReady</span>
         </div>
 
-        <label className="catalog-picker">
-          <span className="sr-only">Catalog</span>
-          <select
-            value={route.catalogId ?? "new"}
-            onChange={(e) => (e.target.value === "new" ? go(null) : go(Number(e.target.value), route.screen))}
+        <nav className="tabs" aria-label="Sections">
+          <a
+            className={route.section === "catalog" ? "tab active" : "tab"}
+            href={lastCatalogId || catalogs?.length ? `#/catalog/${lastCatalogId || catalogs.at(-1).id}/issues` : "#/new"}
           >
-            {(catalogs || []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-            <option value="new">+ New catalog</option>
-          </select>
-        </label>
-
-        {route.catalogId && (
-          <nav className="tabs" aria-label="Screens">
-            <a className={route.screen === "issues" ? "tab active" : "tab"} href={`#/catalog/${route.catalogId}/issues`}>
-              Upload &amp; issues
-            </a>
-            <a className={route.screen === "review" ? "tab active" : "tab"} href={`#/catalog/${route.catalogId}/review`}>
-              Review queue {pending > 0 && <span className="count">{pending}</span>}
-            </a>
-          </nav>
-        )}
+            Catalogs
+          </a>
+          <a className={route.section === "search" ? "tab active" : "tab"} href="#/search">
+            Search &amp; buy
+          </a>
+          <a className={route.section === "policies" ? "tab active" : "tab"} href="#/policies">
+            Policies
+          </a>
+          <a className={route.section === "metrics" ? "tab active" : "tab"} href="#/metrics">
+            Metrics
+          </a>
+        </nav>
 
         <label className="role-picker" title="Roles are simulated for the demo. There is no login.">
           <span className="role-label">Acting as</span>
@@ -121,9 +127,44 @@ export default function App() {
         </label>
       </header>
 
+      {route.section === "catalog" && (
+        <div className="subbar">
+          <label className="catalog-picker">
+            <span className="sr-only">Catalog</span>
+            <select
+              value={route.catalogId ?? "new"}
+              onChange={(e) => (e.target.value === "new" ? go(null) : go(Number(e.target.value), route.screen))}
+            >
+              {(catalogs || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="new">+ New catalog</option>
+            </select>
+          </label>
+          {route.catalogId && (
+            <nav className="tabs" aria-label="Catalog screens">
+              <a className={route.screen === "issues" ? "tab active" : "tab"} href={`#/catalog/${route.catalogId}/issues`}>
+                Upload &amp; issues
+              </a>
+              <a className={route.screen === "review" ? "tab active" : "tab"} href={`#/catalog/${route.catalogId}/review`}>
+                Review queue {pending > 0 && <span className="count">{pending}</span>}
+              </a>
+            </nav>
+          )}
+        </div>
+      )}
+
       <main className="content">
         <ErrorBanner error={error} onRetry={loadCatalogs} />
-        {catalogs === null && !error ? (
+        {route.section === "search" ? (
+          <Search />
+        ) : route.section === "policies" ? (
+          <Policies role={role} />
+        ) : route.section === "metrics" ? (
+          <Metrics />
+        ) : catalogs === null && !error ? (
           <Loading label="Loading catalogs…" />
         ) : route.screen === "review" && route.catalogId ? (
           <ReviewQueue catalogId={route.catalogId} onChanged={refreshCatalog} />

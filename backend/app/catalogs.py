@@ -49,7 +49,7 @@ def create_catalog(db: Database, name: str, filename: str, content: bytes,
     with db.connect() as conn:
         parsed = _parse_or_log(conn, content, limits, filename, actor, catalog_id=None)
         cur = conn.execute("INSERT INTO catalogs (name, created_at) VALUES (?, ?)", (name, now_iso()))
-        return _store_version(conn, cur.lastrowid, parsed, filename, config, actor)
+        return _store_version(conn, cur.lastrowid, parsed, filename, config, actor, _sha256(content))
 
 
 def add_version(db: Database, catalog_id: int, filename: str, content: bytes,
@@ -57,7 +57,11 @@ def add_version(db: Database, catalog_id: int, filename: str, content: bytes,
     with db.connect() as conn:
         _get_catalog_row(conn, catalog_id)
         parsed = _parse_or_log(conn, content, limits, filename, actor, catalog_id=catalog_id)
-        return _store_version(conn, catalog_id, parsed, filename, config, actor)
+        return _store_version(conn, catalog_id, parsed, filename, config, actor, _sha256(content))
+
+
+def _sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
 
 
 def _parse_or_log(conn: sqlite3.Connection, content: bytes, limits: UploadLimits, filename: str,
@@ -73,15 +77,15 @@ def _parse_or_log(conn: sqlite3.Connection, content: bytes, limits: UploadLimits
 
 
 def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCatalog, filename: str,
-                   config: RuleConfig, actor: str) -> dict[str, Any]:
+                   config: RuleConfig, actor: str, content_sha256: str) -> dict[str, Any]:
     previous_version_id = _get_catalog_row(conn, catalog_id)["active_version_id"]
     number = conn.execute(
         "SELECT COALESCE(MAX(version_number), 0) + 1 FROM catalog_versions WHERE catalog_id = ?", (catalog_id,)
     ).fetchone()[0]
     cur = conn.execute(
-        "INSERT INTO catalog_versions (catalog_id, version_number, filename, uploaded_at, row_count, currency, status)"
-        " VALUES (?, ?, ?, ?, ?, ?, 'active')",
-        (catalog_id, number, filename, now_iso(), len(parsed.rows), parsed.currency),
+        "INSERT INTO catalog_versions (catalog_id, version_number, filename, uploaded_at, row_count, currency, status,"
+        " content_sha256) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
+        (catalog_id, number, filename, now_iso(), len(parsed.rows), parsed.currency, content_sha256),
     )
     version_id = cur.lastrowid
 
@@ -102,9 +106,10 @@ def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCata
     conn.execute("UPDATE catalogs SET active_version_id = ? WHERE id = ?", (version_id, catalog_id))
 
     _sync_issues(conn, catalog_id, version_id, config, actor)
+    changes = _diff(conn, previous_version_id, version_id) if previous_version_id else None
     log_event(conn, "upload", actor, catalog_id=catalog_id, version_id=version_id,
               payload={"filename": filename, "outcome": "accepted", "rows": len(parsed.rows),
-                       "version_number": number})
+                       "version_number": number, "changes": changes["counts"] if changes else None})
 
     summary = {
         "catalog_id": catalog_id,
@@ -116,7 +121,7 @@ def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCata
         "ignored_columns": parsed.ignored_columns,
         "carried_over_fixes": carried,
         **version_stats(conn, version_id),
-        "changes": _diff(conn, previous_version_id, version_id) if previous_version_id else None,
+        "changes": changes,
     }
     return summary
 

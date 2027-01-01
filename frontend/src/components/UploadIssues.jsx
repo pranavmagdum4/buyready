@@ -63,14 +63,17 @@ function Changes({ result }) {
   if (!result?.changes) return null;
   const { counts } = result.changes;
   const groups = [
-    ["resolved", "Resolved", "good"],
-    ["remaining", "Remaining", "neutral"],
-    ["new", "New", "bad"],
+    ["resolved", "fixed by this upload", "good"],
+    ["remaining", "still open", "neutral"],
+    ["new", "new in this version", "bad"],
   ];
   return (
     <section className="panel changes">
       <div className="changes-head">
-        <h3>Changes in version {result.version_number}</h3>
+        <h3>
+          Version {result.version_number} compared with version {result.version_number - 1}
+        </h3>
+        <span className="muted">open issues before and after the upload</span>
         {result.carried_over_fixes > 0 && (
           <span className="muted">{result.carried_over_fixes} accepted fixes carried over</span>
         )}
@@ -212,7 +215,7 @@ function Issues({ catalogId, onChanged }) {
           <select value={filters.status} onChange={set("status")} aria-label="Status">
             <option value="open">Open</option>
             <option value="dismissed">Dismissed</option>
-            <option value="resolved">Resolved</option>
+            <option value="resolved">Fixed by accepted suggestion</option>
             <option value="all">All statuses</option>
           </select>
         </div>
@@ -341,9 +344,9 @@ export default function UploadIssues({ catalogId, catalog, onUploaded, onChanged
           <span className="stat-sub">false flags, with reasons</span>
         </div>
         <div className="stat">
-          <span className="stat-label">Resolved</span>
+          <span className="stat-label">Fixed in BuyReady</span>
           <span className="stat-value tone-good">{stats.resolved}</span>
-          <span className="stat-sub">by accepted fixes in this version</span>
+          <span className="stat-sub">by accepted suggestions, this version</span>
         </div>
       </section>
 

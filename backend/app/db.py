@@ -131,6 +131,65 @@ CREATE TABLE IF NOT EXISTS corrections (
     UNIQUE (item_id, field)
 );
 
+-- Every paid LLM call, with tokens and cost. counted_usd is what it charged to LLM_BUDGET_USD:
+-- the estimated cost when usage is known, the worst case when it may have been billed unseen (timeouts).
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id INTEGER PRIMARY KEY,
+    ts TEXT NOT NULL,
+    catalog_id INTEGER,
+    item_id INTEGER,
+    kind TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    served_model TEXT,
+    outcome TEXT NOT NULL,            -- ok, error, timeout, refused, max_tokens
+    billing TEXT NOT NULL,            -- usage, worst_case, none
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    estimated_cost_usd TEXT,          -- decimal strings: money is never a float
+    worst_case_usd TEXT NOT NULL,
+    counted_usd TEXT NOT NULL,
+    error TEXT
+);
+
+-- Guided buying policy (F4). One preferred supplier per UNSPSC class (6 digits).
+CREATE TABLE IF NOT EXISTS preferred_suppliers (
+    unspsc_class TEXT PRIMARY KEY,
+    supplier_id TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL
+);
+
+-- Spend thresholds: scope is 'global' or a 6-digit UNSPSC class. Amounts are decimal strings.
+CREATE TABLE IF NOT EXISTS spend_thresholds (
+    scope TEXT PRIMARY KEY,
+    amount TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL
+);
+
+-- Purchase requests (F4/F5). Every value here was computed by the server at submission.
+CREATE TABLE IF NOT EXISTS purchase_requests (
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    catalog_id INTEGER NOT NULL,
+    version_id INTEGER NOT NULL,
+    supplier_id TEXT NOT NULL,
+    supplier_part_id TEXT NOT NULL,
+    description TEXT NOT NULL,
+    unit_price TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    line_total TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    threshold TEXT NOT NULL,
+    threshold_scope TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('within_policy', 'needs_approval')),
+    is_preferred INTEGER NOT NULL,
+    is_contracted INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -145,11 +204,22 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (event_type);
 """
 
 
+# Columns added after a table first shipped: added to existing databases on start-up.
+MIGRATIONS = [
+    ("suggestions", "reused_from_id", "INTEGER REFERENCES suggestions(id)"),
+    ("catalog_versions", "content_sha256", "TEXT"),
+]
+
+
 class Database:
     def __init__(self, path: str):
         self.path = path
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            for table, column, definition in MIGRATIONS:
+                columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+                if column not in columns:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:

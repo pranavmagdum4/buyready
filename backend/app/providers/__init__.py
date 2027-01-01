@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import os
 
-from app.providers.base import CodeOption, ItemContext, ProviderError, RawProposal, SuggestionProvider
+from app.providers.base import CodeOption, ItemContext, ProviderError, RawProposal, SuggestionProvider, Usage
 
-__all__ = ["CodeOption", "ItemContext", "ProviderError", "RawProposal", "SuggestionProvider", "provider_from_env"]
+__all__ = ["CodeOption", "ItemContext", "ProviderError", "RawProposal", "SuggestionProvider", "Usage",
+           "provider_from_env"]
 
 
 def provider_from_env() -> SuggestionProvider:

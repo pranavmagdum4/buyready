@@ -15,15 +15,18 @@ import json
 import math
 import re
 import sqlite3
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
+from app import costs
 from app.catalogs import Conflict, NotFound, _sync_issues, current_rows, version_stats
 from app.config import RuleConfig
 from app.db import Database
 from app.events import log_event, now_iso
-from app.providers import CodeOption, ItemContext, ProviderError, RawProposal, SuggestionProvider
+from app.providers import CodeOption, ItemContext, ProviderError, RawProposal, SuggestionProvider, Usage
 from app.text_checks import preservation_problem
 
 KINDS = ("unspsc", "description")
@@ -34,7 +37,8 @@ TARGETS = {
 }
 MAX_RATIONALE = 500
 MAX_DESCRIPTION = 250
-DEFAULT_LIMIT = 100
+DEFAULT_LIMIT = 100       # free providers (the baseline)
+PAID_DEFAULT_LIMIT = 10   # paid providers: a small run by default
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -55,44 +59,115 @@ class Checked:
 # --- generate ---------------------------------------------------------------
 
 
-def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int,
-             config: RuleConfig, actor: str, kinds: tuple[str, ...] = KINDS,
-             limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+class ConfirmationRequired(Exception):
+    """A paid run needs the caller to confirm the item count, model and maximum cost first."""
+
+    def __init__(self, preview: dict[str, Any], message: str):
+        super().__init__(message)
+        self.preview = preview
+
+
+_paid_run = threading.Lock()  # one paid run at a time, so two runs can't both pass the budget check
+
+
+def _build(provider_factory: Callable[[], SuggestionProvider]) -> SuggestionProvider:
     try:
-        provider = provider_factory()
+        return provider_factory()
     except ProviderError as exc:
         raise ProviderUnavailable(str(exc)) from None
 
+
+def _plan(db: Database, provider: SuggestionProvider, catalog_id: int, config: RuleConfig,
+          kinds: tuple[str, ...], limit: int | None) -> dict[str, Any]:
+    """Work out what a run would do, without writing anything or calling the provider."""
     options = [CodeOption(c, config.unspsc_title(c)) for c in sorted(config.accepted_unspsc)]
     list_hash = hashlib.sha256(json.dumps([[o.code, o.title] for o in options]).encode()).hexdigest()[:16]
-
-    # 1. Read what needs a suggestion (short read, no provider calls inside it).
+    limit = limit or (PAID_DEFAULT_LIMIT if provider.paid else DEFAULT_LIMIT)
     with db.connect() as conn:
         catalog = conn.execute("SELECT * FROM catalogs WHERE id = ?", (catalog_id,)).fetchone()
         if catalog is None:
             raise NotFound(f"Catalog {catalog_id} not found")
         version_id = catalog["active_version_id"]
         targets = _targets(conn, version_id, kinds, provider, list_hash)
+        for t in targets:
+            t["action"], t["reuse_from"] = _dedupe(conn, catalog_id, version_id, t)
+        budget = costs.budget_status(conn)
+    requests = [t for t in targets if t["action"] == "request"]
+    to_run, over_limit = requests[:limit], requests[limit:]
+    estimate = sum((provider.worst_case_usd(t["kind"], t["context"], options) for t in to_run), Decimal(0))
+    preview = {
+        "catalog_id": catalog_id, "version_id": version_id, "provider": provider.name, "model": provider.model,
+        "paid": provider.paid, "targets": len(targets), "items_to_request": len(to_run), "limit": limit,
+        "over_limit": len(over_limit), "already_answered": len(targets) - len(requests),
+        "estimated_max_cost_usd": costs.money(estimate), **budget,
+        "within_budget": estimate <= Decimal(budget["remaining_usd"]),
+        "requires_confirmation": provider.paid,
+        "prices_checked_on": costs.PRICES_CHECKED_ON if provider.paid else None,
+    }
+    return {"options": options, "targets": targets, "to_run": to_run, "over_limit": over_limit,
+            "estimate": estimate, "preview": preview, "version_id": version_id}
+
+
+def preview(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int, config: RuleConfig,
+            kinds: tuple[str, ...] = KINDS, limit: int | None = None) -> dict[str, Any]:
+    return _plan(db, _build(provider_factory), catalog_id, config, kinds, limit)["preview"]
+
+
+def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int,
+             config: RuleConfig, actor: str, kinds: tuple[str, ...] = KINDS, limit: int | None = None,
+             confirm_max_cost_usd: str | None = None) -> dict[str, Any]:
+    provider = _build(provider_factory)
+    if not provider.paid:
+        return _run(db, provider, catalog_id, config, actor, kinds, limit)
+    if not _paid_run.acquire(blocking=False):
+        raise Conflict("Another paid suggestion run is in progress")
+    try:
+        return _run(db, provider, catalog_id, config, actor, kinds, limit, confirm_max_cost_usd)
+    finally:
+        _paid_run.release()
+
+
+def _run(db: Database, provider: SuggestionProvider, catalog_id: int, config: RuleConfig, actor: str,
+         kinds: tuple[str, ...], limit: int | None, confirm_max_cost_usd: str | None = None) -> dict[str, Any]:
+    plan = _plan(db, provider, catalog_id, config, kinds, limit)
+    preview_, version_id, options = plan["preview"], plan["version_id"], plan["options"]
+    if provider.paid:
+        # The caller must have seen and confirmed an estimate at least as high as this one.
+        try:
+            confirmed = Decimal(confirm_max_cost_usd) if confirm_max_cost_usd is not None else None
+        except ArithmeticError:
+            confirmed = None
+        if confirmed is None or not confirmed.is_finite():
+            raise ConfirmationRequired(preview_, "Confirm the item count, model and maximum cost before running")
+        if plan["estimate"] > confirmed:
+            raise ConfirmationRequired(preview_, "The estimate changed since it was confirmed; confirm again")
 
     summary: dict[str, Any] = {"catalog_id": catalog_id, "version_id": version_id, "provider": provider.name,
-                               "model": provider.model, "targets": len(targets), "requested": 0,
-                               "created": {"pending": 0, "no_match": 0, "invalid": 0},
-                               "reused": 0, "skipped": 0, "not_run_over_limit": 0, "errors": []}
-    for target in targets:
-        # 2. Never ask twice for the same input (any version of this catalog).
-        with db.connect() as conn:
-            action = _dedupe(conn, catalog_id, version_id, target)
-        if action == "skip":
+                               "model": provider.model, "paid": provider.paid, "targets": len(plan["targets"]),
+                               "requested": 0, "created": {"pending": 0, "no_match": 0, "invalid": 0},
+                               "reused": 0, "skipped": 0, "not_run_over_limit": len(plan["over_limit"]),
+                               "not_run_budget": 0, "budget_stopped": False, "errors": [],
+                               "estimated_max_cost_usd": preview_["estimated_max_cost_usd"]}
+    run_cost = Decimal(0)
+    for target in plan["targets"]:
+        if target["action"] == "skip":
             summary["skipped"] += 1
-            continue
-        if action == "reused":
+        elif target["action"] == "reuse":
+            with db.connect() as conn:
+                _copy_answer(conn, catalog_id, version_id, target)
             summary["reused"] += 1
-            continue
-        if summary["requested"] >= limit:
-            summary["not_run_over_limit"] += 1
-            continue
 
-        # 3. Call the provider with no transaction open.
+    for index, target in enumerate(plan["to_run"]):
+        worst = provider.worst_case_usd(target["kind"], target["context"], options) if provider.paid else Decimal(0)
+        if provider.paid:
+            # Budget check before every call, from the stored total, so it holds across restarts.
+            with db.connect() as conn:
+                remaining = costs.budget_usd() - costs.spent_usd(conn)
+            if worst > remaining:
+                summary["budget_stopped"] = True
+                summary["not_run_budget"] = len(plan["to_run"]) - index
+                break
+
         summary["requested"] += 1
         try:
             if target["kind"] == "unspsc":
@@ -100,18 +175,28 @@ def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], c
             else:
                 raw = provider.clean_description(target["context"])
         except Exception as exc:  # ProviderError or anything unexpected: record it, keep going
-            message = str(exc) if isinstance(exc, ProviderError) else f"Provider failed: {type(exc).__name__}"
+            if isinstance(exc, ProviderError):
+                message, usage, billing, outcome = str(exc), exc.usage, exc.billing, exc.outcome
+            else:  # an unexpected failure may have happened after the request was sent
+                message, usage, billing, outcome = f"Provider failed: {type(exc).__name__}", None, "worst_case", "error"
             with db.connect() as conn:
+                if provider.paid:
+                    run_cost += _record_call(conn, provider, catalog_id, target, outcome, usage, billing, worst,
+                                             message)
                 log_event(conn, "suggestion_error", actor, catalog_id=catalog_id, version_id=version_id,
                           item_id=target["item_id"], payload={"kind": target["kind"], "provider": provider.name,
-                                                             "model": provider.model, "error": message})
+                                                             "model": provider.model, "error": message,
+                                                             "outcome": outcome})
             summary["errors"].append({"item_id": target["item_id"], "line_number": target["line_number"],
                                       "kind": target["kind"], "message": message})
             continue
 
-        # 4. Code decides: validate, then one short write.
+        # Code decides: validate, then one short write.
         checked = _validate(target["kind"], raw, target["based_on_value"], config)
         with db.connect() as conn:
+            if provider.paid:
+                billing = "usage" if raw.usage is not None else "worst_case"
+                run_cost += _record_call(conn, provider, catalog_id, target, "ok", raw.usage, billing, worst, None)
             sid = _insert(conn, catalog_id, version_id, target, checked, provider, raw)
             if checked.status == "invalid":
                 log_event(conn, "suggestion_invalid", actor, catalog_id=catalog_id, version_id=version_id,
@@ -119,7 +204,33 @@ def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], c
                           payload={"suggestion_id": sid, "kind": target["kind"], "provider": provider.name,
                                    "reason": checked.invalid_reason})
         summary["created"][checked.status] += 1
+
+    if provider.paid:
+        with db.connect() as conn:
+            summary.update({"run_cost_usd": costs.money(run_cost), **costs.budget_status(conn)})
     return summary
+
+
+def _record_call(conn: sqlite3.Connection, provider: SuggestionProvider, catalog_id: int, target: dict[str, Any],
+                 outcome: str, usage: Usage | None, billing: str, worst: Decimal, error: str | None) -> Decimal:
+    """Store one paid call and return what it charged to the budget."""
+    estimated = provider.price(usage) if usage is not None else None
+    if estimated is not None:
+        counted = estimated
+    elif billing == "worst_case":
+        counted = worst  # a timeout may still be billed
+    else:
+        counted = Decimal(0)
+    conn.execute(
+        "INSERT INTO llm_calls (ts, catalog_id, item_id, kind, provider, model, served_model, outcome, billing,"
+        " input_tokens, output_tokens, estimated_cost_usd, worst_case_usd, counted_usd, error)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (now_iso(), catalog_id, target["item_id"], target["kind"], provider.name, provider.model,
+         usage.model if usage else None, outcome, billing if usage is None else "usage",
+         usage.input_tokens if usage else None, usage.output_tokens if usage else None,
+         costs.money(estimated) if estimated is not None else None, costs.money(worst), str(counted),
+         (error or "")[:300] or None))
+    return counted
 
 
 def _prompt_version(provider: SuggestionProvider, kind: str) -> str:
@@ -154,30 +265,33 @@ def _targets(conn: sqlite3.Connection, version_id: int, kinds: tuple[str, ...],
     return targets
 
 
-def _dedupe(conn: sqlite3.Connection, catalog_id: int, version_id: int, target: dict[str, Any]) -> str:
-    """'request', 'skip' (already answered for this input) or 'reused' (copied from an older version)."""
+def _dedupe(conn: sqlite3.Connection, catalog_id: int, version_id: int,
+            target: dict[str, Any]) -> tuple[str, sqlite3.Row | None]:
+    """('request', None), ('skip', None) if already answered for this input, or ('reuse', row) to copy."""
     earlier = conn.execute(
         "SELECT * FROM suggestions WHERE catalog_id = ? AND item_key = ? AND kind = ? AND input_hash = ?"
         " ORDER BY id DESC", (catalog_id, target["item_key"], target["kind"], target["input_hash"])).fetchall()
     if not earlier:
-        return "request"
+        return "request", None
     if any(s["version_id"] == version_id for s in earlier):
-        return "skip"
-    latest = earlier[0]
-    if latest["status"] in ("pending", "no_match"):
-        # Same input, older version: copy the answer so it can be reviewed here, without a new call.
-        conn.execute(
-            "INSERT INTO suggestions (catalog_id, version_id, item_id, item_key, kind, field, based_on_value,"
-            " input_hash, status, suggested_value, suggested_label, confidence, confidence_kind, rationale,"
-            " invalid_reason, provider, model, prompt_version, created_at, shown_at, reused_from_id)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (catalog_id, version_id, target["item_id"], latest["item_key"], latest["kind"], latest["field"],
-             target["based_on_value"], latest["input_hash"], latest["status"], latest["suggested_value"],
-             latest["suggested_label"], latest["confidence"], latest["confidence_kind"], latest["rationale"],
-             latest["invalid_reason"], latest["provider"], latest["model"], latest["prompt_version"], now_iso(),
-             latest["shown_at"], latest["id"]))
-        return "reused"
-    return "skip"  # rejected, invalid or accepted for this exact input: don't ask again
+        return "skip", None
+    if earlier[0]["status"] in ("pending", "no_match"):
+        return "reuse", earlier[0]  # same input, older version: copy the answer, no new call
+    return "skip", None  # rejected, invalid or accepted for this exact input: don't ask again
+
+
+def _copy_answer(conn: sqlite3.Connection, catalog_id: int, version_id: int, target: dict[str, Any]) -> None:
+    latest = target["reuse_from"]
+    conn.execute(
+        "INSERT INTO suggestions (catalog_id, version_id, item_id, item_key, kind, field, based_on_value,"
+        " input_hash, status, suggested_value, suggested_label, confidence, confidence_kind, rationale,"
+        " invalid_reason, provider, model, prompt_version, created_at, shown_at, reused_from_id)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (catalog_id, version_id, target["item_id"], latest["item_key"], latest["kind"], latest["field"],
+         target["based_on_value"], latest["input_hash"], latest["status"], latest["suggested_value"],
+         latest["suggested_label"], latest["confidence"], latest["confidence_kind"], latest["rationale"],
+         latest["invalid_reason"], latest["provider"], latest["model"], latest["prompt_version"], now_iso(),
+         latest["shown_at"], latest["id"]))
 
 
 def _clean_text(value: str, limit: int) -> str:

@@ -57,15 +57,15 @@ Inline editing scores higher than some Now items but waits for Next: re-upload a
 | PM artifacts (problem, personas, PRD, roadmap, competitive review) | Done |
 | F1 Catalog ingestion, re-upload versions, corrected CSV download | Done |
 | F2 Quality rules and dismissals | Done |
-| F3 AI suggestions + review queue | Done (accuracy unmeasured until F7) |
-| F4 Guided buying rules | Planned |
-| F5 Buyer search | Planned |
-| F6 Telemetry + metrics page | Planned |
+| F3 AI suggestions + review queue, with the paid-provider cost guard | Done (accuracy unmeasured until F7) |
+| F4 Guided buying rules | Done |
+| F5 Buyer search and request | Done |
+| F6 Telemetry + metrics page | Done (eval-based metrics wait for F7) |
 | F7 Eval dataset + eval script | Planned |
 
 ## Next
 
-Inline editing of item fields, "possible misclassification" warnings (a valid code that doesn't fit the description is not detected today), CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs (price changes, new and removed items), time-to-buy-ready, roles and authentication.
+Inline editing of item fields, search synonyms and typo tolerance, "possible misclassification" warnings (a valid code that doesn't fit the description is not detected today), CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs (price changes, new and removed items), time-to-buy-ready, roles and authentication.
 
 ## Later
 

@@ -26,6 +26,8 @@ function show(value) {
 function Confidence({ value, kind, hasValue }) {
   const label = CONFIDENCE_LABEL[kind];
   if (value === null || value === undefined) return null;
+  // The baseline's keyword score means nothing when it found no match, so it isn't shown.
+  if (!hasValue && kind === "match_score") return null;
   const pct = Math.round(value * 100);
   return (
     <div className="confidence" title={label.help}>
@@ -153,6 +155,48 @@ function SuggestionCard({ s, onDecided }) {
   );
 }
 
+function ConfirmRun({ preview, message, onConfirm, onCancel, busy }) {
+  const p = preview;
+  return (
+    <div className="panel confirm" role="dialog" aria-label="Confirm paid run">
+      <h3>Confirm a paid model run</h3>
+      {message && <p className="muted">{message}</p>}
+      <dl className="values">
+        <dt>Items to ask about</dt>
+        <dd>
+          <strong>{p.items_to_request}</strong>
+          {p.over_limit > 0 && <span className="muted"> ({p.over_limit} more left for later runs; limit {p.limit})</span>}
+          {p.already_answered > 0 && <span className="muted"> · {p.already_answered} already answered, not re-sent</span>}
+        </dd>
+        <dt>Model</dt>
+        <dd className="mono">
+          {p.provider} · {p.model}
+        </dd>
+        <dt>Estimated maximum</dt>
+        <dd>
+          <strong>${p.estimated_max_cost_usd}</strong>{" "}
+          <span className="muted">worst case: every call uses its full output allowance</span>
+        </dd>
+        <dt>Budget left</dt>
+        <dd>
+          ${p.remaining_usd} of ${p.budget_usd}
+          {!p.within_budget && <span className="tone-bad"> · the run will stop when the budget is reached</span>}
+        </dd>
+        <dt>Prices</dt>
+        <dd className="muted">checked {p.prices_checked_on}</dd>
+      </dl>
+      <div className="actions">
+        <button className="btn btn-primary" onClick={onConfirm} disabled={busy || p.items_to_request === 0}>
+          {busy ? "Running…" : `Run for up to $${p.estimated_max_cost_usd}`}
+        </button>
+        <button className="btn btn-ghost" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function RunSummary({ run }) {
   if (!run) return null;
   const { created } = run;
@@ -165,6 +209,18 @@ function RunSummary({ run }) {
         {run.skipped + run.reused > 0 && ` ${run.skipped + run.reused} already answered for the same input.`}
         {run.not_run_over_limit > 0 && ` ${run.not_run_over_limit} left for the next run (limit reached).`}
       </div>
+      {run.paid && (
+        <div>
+          Estimated cost of this run <strong>${run.run_cost_usd}</strong> (confirmed maximum $
+          {run.estimated_max_cost_usd}). Budget left ${run.remaining_usd} of ${run.budget_usd}.
+        </div>
+      )}
+      {run.budget_stopped && (
+        <div className="tone-bad">
+          Stopped before {run.not_run_budget} call{run.not_run_budget === 1 ? "" : "s"}: the next call's worst-case
+          cost would exceed the budget left. Raise LLM_BUDGET_USD to continue.
+        </div>
+      )}
       {run.errors.length > 0 && (
         <ul className="run-errors">
           {run.errors.map((e) => (
@@ -207,17 +263,34 @@ export default function ReviewQueue({ catalogId, onChanged }) {
     if (unseen.length) api.shown(unseen).catch(() => {});
   }, [data]);
 
-  const generate = async () => {
+  const [confirm, setConfirm] = useState(null); // { preview, message } while a paid run awaits a yes
+
+  const run_ = async (maxCost) => {
     setGenerating(true);
     setError(null);
-    setNotice(null);
     try {
-      setRun(await api.generate(catalogId));
+      setRun(await api.generate(catalogId, maxCost));
+      setConfirm(null);
       await Promise.all([load(), onChanged()]);
     } catch (e) {
-      setError(e);
+      // 428: the server's estimate is higher than what was confirmed, so it asks again.
+      if (e.status === 428 && e.detail?.preview) setConfirm({ preview: e.detail.preview, message: e.message });
+      else setError(e);
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const generate = async () => {
+    setNotice(null);
+    setRun(null);
+    setError(null);
+    try {
+      const preview = await api.previewRun(catalogId);
+      if (preview.requires_confirmation) setConfirm({ preview, message: null });
+      else await run_(null);
+    } catch (e) {
+      setError(e);
     }
   };
 
@@ -247,11 +320,20 @@ export default function ReviewQueue({ catalogId, onChanged }) {
             changes until you accept.
           </p>
         </div>
-        <button className="btn btn-primary" onClick={generate} disabled={generating}>
+        <button className="btn btn-primary" onClick={generate} disabled={generating || confirm !== null}>
           {generating ? "Generating…" : "Generate suggestions"}
         </button>
       </section>
 
+      {confirm && (
+        <ConfirmRun
+          preview={confirm.preview}
+          message={confirm.message}
+          busy={generating}
+          onConfirm={() => run_(confirm.preview.estimated_max_cost_usd)}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
       <RunSummary run={run} />
       {notice && <div className="banner banner-good">{notice}</div>}
       <ErrorBanner error={error} onRetry={load} />

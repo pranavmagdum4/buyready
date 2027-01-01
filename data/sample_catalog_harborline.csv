@@ -1,0 +1,25 @@
+supplier_id,supplier_name,supplier_part_id,description,unit_price,currency,uom,unspsc_code,manufacturer,manufacturer_part_id,short_name,lead_time_days,contract_id
+HOT,Harborline Office & Tech,HOT-P100,"Ballpoint pen, blue ink, medium point, retractable",0.79,USD,EA,44121704,Quillmark,QM-RB-B,Retractable blue pen,3,
+HOT,Harborline Office & Tech,HOT-P101,"Ballpoint pen, black ink, medium point, retractable",0.79,USD,EA,44121704,Quillmark,QM-RB-K,Retractable black pen,3,
+HOT,Harborline Office & Tech,HOT-P102,"Gel pen, black ink, 0.7 mm, pack of 12",11.40,USD,PK,44121701,Quillmark,QM-GEL12,Gel pens 12-pack,3,
+HOT,Harborline Office & Tech,HOT-P103,"Highlighter, assorted colours, chisel tip, pack of 4",3.60,USD,PK,44121716,Quillmark,QM-HL4,Highlighters 4-pack,3,
+HOT,Harborline Office & Tech,HOT-P104,"Permanent marker, fine tip, black",1.10,USD,EA,44121708,Quillmark,QM-PMF,Fine permanent marker,3,
+HOT,Harborline Office & Tech,HOT-P105,"Mechanical pencil, 0.5 mm lead, rubber grip",1.45,USD,EA,44121705,Quillmark,QM-MP05,Mechanical pencil,3,
+HOT,Harborline Office & Tech,HOT-P106,"Copy paper, letter size, 20 lb, 500 sheets",5.40,USD,RM,14111507,Brightsheet,BS-LTR20,Letter copy paper,2,CT-HOT-2027
+HOT,Harborline Office & Tech,HOT-P107,"Copy paper, A4, 80 gsm, 500 sheets",5.95,USD,RM,14111507,Brightsheet,BS-A480,A4 copy paper,2,CT-HOT-2027
+HOT,Harborline Office & Tech,HOT-P108,"Stapler, full strip, 25 sheet capacity",9.90,USD,EA,44121615,Fastenwell,FW-ST25,Full strip stapler,4,
+HOT,Harborline Office & Tech,HOT-P109,"Staples, standard, box of 5000",2.95,USD,BX,44122107,Fastenwell,FW-266B,Standard staples,4,
+HOT,Harborline Office & Tech,HOT-P110,"Binder clips, large, black, box of 12",3.40,USD,BX,44122105,Fastenwell,FW-BC12L,Large binder clips,4,
+HOT,Harborline Office & Tech,HOT-P111,"Scissors, 7 inch, soft grip handle",3.95,USD,EA,44121618,Keyform,KF-SC7,Soft grip scissors,4,
+HOT,Harborline Office & Tech,HOT-P112,"Sticky notes, yellow, 3 x 3 inch, pack of 12",6.50,USD,PK,14111500,Brightsheet,BS-SN12,Sticky notes,4,
+HOT,Harborline Office & Tech,HOT-T200,"Toner cartridge, black, standard yield, CF-226A compatible",64.00,USD,EA,44103103,Corelink,CL-226A,Black toner,5,CT-HOT-2027
+HOT,Harborline Office & Tech,HOT-T201,"Wireless optical mouse, ambidextrous, USB receiver",12.90,USD,EA,43211708,Corelink,CL-WM5,Wireless mouse,5,
+HOT,Harborline Office & Tech,HOT-T202,"Wireless keyboard, compact, US layout",24.50,USD,EA,43211706,Corelink,CL-KBW,Wireless keyboard,5,
+HOT,Harborline Office & Tech,HOT-T203,"Monitor, 27 inch, LCD, 2560 x 1440, USB-C",259.00,USD,EA,43211902,Voltaro,VT-M27,27 inch monitor,7,CT-HOT-IT-2027
+HOT,Harborline Office & Tech,HOT-T204,"Monitor, 24 inch, LCD, 1920 x 1080, HDMI",129.00,USD,EA,43211902,Voltaro,VT-M24B,24 inch monitor,7,CT-HOT-IT-2027
+HOT,Harborline Office & Tech,HOT-T205,"Notebook computer, 14 inch, 16 GB RAM, 512 GB SSD",879.00,USD,EA,43211503,Voltaro,VT-NB14B,14 inch laptop,10,
+HOT,Harborline Office & Tech,HOT-T206,"Notebook computer, 16 inch, 32 GB RAM, 1 TB SSD",1349.00,USD,EA,43211503,Voltaro,VT-NB16,16 inch laptop,10,
+HOT,Harborline Office & Tech,HOT-T207,"Portable hard drive, 1 TB, USB 3.0",49.00,USD,EA,43201827,Corelink,CL-PHD1,1 TB portable drive,5,
+HOT,Harborline Office & Tech,HOT-T208,"Network switch, 16 port, gigabit, rack mount",119.00,USD,EA,43222612,Corelink,CL-SW16,16-port switch,7,
+HOT,Harborline Office & Tech,HOT-T209,"USB headset with boom microphone",29.00,USD,EA,43211719,Corelink,CL-HS2,USB headset,5,
+HOT,Harborline Office & Tech,HOT-T210,"Docking station, USB-C, dual display",,USD,EA,43211507,Voltaro,VT-DK2,Docking station,7,
