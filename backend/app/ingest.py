@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from app.config import ALL_COLUMNS, REQUIRED_COLUMNS, UploadLimits
 from app.rules import is_well_formed_currency
+from app.text_checks import restore_cell
 
 
 class SchemaError(Exception):
@@ -68,7 +69,8 @@ def parse_catalog(content: bytes, limits: UploadLimits) -> ParsedCatalog:
             if len(rows) >= limits.max_rows:
                 raise SchemaError("too_many_rows", f"File has more than {limits.max_rows:,} rows")
             values = values + [""] * (len(columns) - len(values))
-            record = dict(zip(columns, (v.strip() for v in values)))
+            # restore_cell undoes the formula neutralisation applied by the corrected-CSV download
+            record = dict(zip(columns, (restore_cell(v.strip()) for v in values)))
             rows.append({name: record.get(name, "") for name in ALL_COLUMNS})
             line_numbers.append(reader.line_num)
     except csv.Error as exc:

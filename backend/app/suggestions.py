@@ -1,0 +1,390 @@
+"""AI suggestions and the review queue (PRD F3). The model suggests, code decides.
+
+- Suggestions are generated only by an explicit action, never during upload.
+- Provider calls happen outside any database transaction; each result is a short write of its own,
+  so a slow or failing provider can't lock the database or lose data.
+- Every provider answer is validated here, whatever the provider claims.
+- Nothing changes an item except `accept`, which stores a correction and re-runs the rules on the
+  whole version.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import sqlite3
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from app.catalogs import Conflict, NotFound, _sync_issues, current_rows, version_stats
+from app.config import RuleConfig
+from app.db import Database
+from app.events import log_event, now_iso
+from app.providers import CodeOption, ItemContext, ProviderError, RawProposal, SuggestionProvider
+from app.text_checks import preservation_problem
+
+KINDS = ("unspsc", "description")
+# Which open issue makes an item a target for each kind, and which field the suggestion replaces.
+TARGETS = {
+    "unspsc": {"issue_type": "unspsc_not_accepted", "field": "unspsc_code"},
+    "description": {"rule_code": "description_hard_to_read", "field": "description"},
+}
+MAX_RATIONALE = 500
+MAX_DESCRIPTION = 250
+DEFAULT_LIMIT = 100
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+class ProviderUnavailable(Exception):
+    """The provider could not be created (no key, unknown provider). Nothing was changed."""
+
+
+@dataclass
+class Checked:
+    status: str                      # pending, no_match or invalid
+    value: str | None = None
+    label: str | None = None
+    confidence: float | None = None
+    rationale: str = ""
+    invalid_reason: str | None = None
+
+
+# --- generate ---------------------------------------------------------------
+
+
+def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int,
+             config: RuleConfig, actor: str, kinds: tuple[str, ...] = KINDS,
+             limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+    try:
+        provider = provider_factory()
+    except ProviderError as exc:
+        raise ProviderUnavailable(str(exc)) from None
+
+    options = [CodeOption(c, config.unspsc_title(c)) for c in sorted(config.accepted_unspsc)]
+    list_hash = hashlib.sha256(json.dumps([[o.code, o.title] for o in options]).encode()).hexdigest()[:16]
+
+    # 1. Read what needs a suggestion (short read, no provider calls inside it).
+    with db.connect() as conn:
+        catalog = conn.execute("SELECT * FROM catalogs WHERE id = ?", (catalog_id,)).fetchone()
+        if catalog is None:
+            raise NotFound(f"Catalog {catalog_id} not found")
+        version_id = catalog["active_version_id"]
+        targets = _targets(conn, version_id, kinds, provider, list_hash)
+
+    summary: dict[str, Any] = {"catalog_id": catalog_id, "version_id": version_id, "provider": provider.name,
+                               "model": provider.model, "targets": len(targets), "requested": 0,
+                               "created": {"pending": 0, "no_match": 0, "invalid": 0},
+                               "reused": 0, "skipped": 0, "not_run_over_limit": 0, "errors": []}
+    for target in targets:
+        # 2. Never ask twice for the same input (any version of this catalog).
+        with db.connect() as conn:
+            action = _dedupe(conn, catalog_id, version_id, target)
+        if action == "skip":
+            summary["skipped"] += 1
+            continue
+        if action == "reused":
+            summary["reused"] += 1
+            continue
+        if summary["requested"] >= limit:
+            summary["not_run_over_limit"] += 1
+            continue
+
+        # 3. Call the provider with no transaction open.
+        summary["requested"] += 1
+        try:
+            if target["kind"] == "unspsc":
+                raw = provider.suggest_unspsc(target["context"], options)
+            else:
+                raw = provider.clean_description(target["context"])
+        except Exception as exc:  # ProviderError or anything unexpected: record it, keep going
+            message = str(exc) if isinstance(exc, ProviderError) else f"Provider failed: {type(exc).__name__}"
+            with db.connect() as conn:
+                log_event(conn, "suggestion_error", actor, catalog_id=catalog_id, version_id=version_id,
+                          item_id=target["item_id"], payload={"kind": target["kind"], "provider": provider.name,
+                                                             "model": provider.model, "error": message})
+            summary["errors"].append({"item_id": target["item_id"], "line_number": target["line_number"],
+                                      "kind": target["kind"], "message": message})
+            continue
+
+        # 4. Code decides: validate, then one short write.
+        checked = _validate(target["kind"], raw, target["based_on_value"], config)
+        with db.connect() as conn:
+            sid = _insert(conn, catalog_id, version_id, target, checked, provider, raw)
+            if checked.status == "invalid":
+                log_event(conn, "suggestion_invalid", actor, catalog_id=catalog_id, version_id=version_id,
+                          item_id=target["item_id"],
+                          payload={"suggestion_id": sid, "kind": target["kind"], "provider": provider.name,
+                                   "reason": checked.invalid_reason})
+        summary["created"][checked.status] += 1
+    return summary
+
+
+def _prompt_version(provider: SuggestionProvider, kind: str) -> str:
+    return provider.unspsc_prompt_version if kind == "unspsc" else provider.description_prompt_version
+
+
+def _targets(conn: sqlite3.Connection, version_id: int, kinds: tuple[str, ...],
+             provider: SuggestionProvider, list_hash: str) -> list[dict[str, Any]]:
+    items, rows = current_rows(conn, version_id)
+    by_id = {item["id"]: (item, row) for item, row in zip(items, rows)}
+    targets = []
+    for kind in kinds:
+        spec = TARGETS[kind]
+        column, value = ("issue_type", spec["issue_type"]) if "issue_type" in spec else ("rule_code", spec["rule_code"])
+        item_ids = [r["item_id"] for r in conn.execute(
+            f"SELECT DISTINCT s.item_id FROM issues s JOIN items i ON i.id = s.item_id"
+            f" WHERE s.version_id = ? AND s.status = 'open' AND s.{column} = ? ORDER BY i.line_number",
+            (version_id, value))]
+        for item_id in item_ids:
+            item, row = by_id[item_id]
+            context = ItemContext(row["description"], row["short_name"], row["manufacturer"],
+                                  row["manufacturer_part_id"], row["uom"], row["unspsc_code"])
+            prompt_version = _prompt_version(provider, kind)
+            fingerprint_input = [kind, provider.name, provider.model, prompt_version, context.as_data(),
+                                 list_hash if kind == "unspsc" else None]
+            targets.append({
+                "kind": kind, "field": spec["field"], "item_id": item_id, "item_key": item["item_key"],
+                "line_number": item["line_number"], "context": context, "based_on_value": row[spec["field"]],
+                "prompt_version": prompt_version,
+                "input_hash": hashlib.sha256(json.dumps(fingerprint_input, sort_keys=True).encode()).hexdigest()[:24],
+            })
+    return targets
+
+
+def _dedupe(conn: sqlite3.Connection, catalog_id: int, version_id: int, target: dict[str, Any]) -> str:
+    """'request', 'skip' (already answered for this input) or 'reused' (copied from an older version)."""
+    earlier = conn.execute(
+        "SELECT * FROM suggestions WHERE catalog_id = ? AND item_key = ? AND kind = ? AND input_hash = ?"
+        " ORDER BY id DESC", (catalog_id, target["item_key"], target["kind"], target["input_hash"])).fetchall()
+    if not earlier:
+        return "request"
+    if any(s["version_id"] == version_id for s in earlier):
+        return "skip"
+    latest = earlier[0]
+    if latest["status"] in ("pending", "no_match"):
+        # Same input, older version: copy the answer so it can be reviewed here, without a new call.
+        conn.execute(
+            "INSERT INTO suggestions (catalog_id, version_id, item_id, item_key, kind, field, based_on_value,"
+            " input_hash, status, suggested_value, suggested_label, confidence, confidence_kind, rationale,"
+            " invalid_reason, provider, model, prompt_version, created_at, shown_at, reused_from_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (catalog_id, version_id, target["item_id"], latest["item_key"], latest["kind"], latest["field"],
+             target["based_on_value"], latest["input_hash"], latest["status"], latest["suggested_value"],
+             latest["suggested_label"], latest["confidence"], latest["confidence_kind"], latest["rationale"],
+             latest["invalid_reason"], latest["provider"], latest["model"], latest["prompt_version"], now_iso(),
+             latest["shown_at"], latest["id"]))
+        return "reused"
+    return "skip"  # rejected, invalid or accepted for this exact input: don't ask again
+
+
+def _clean_text(value: str, limit: int) -> str:
+    return " ".join(_CONTROL.sub(" ", value).split())[:limit]
+
+
+def _validate(kind: str, raw: RawProposal, current: str, config: RuleConfig) -> Checked:
+    def invalid(reason: str) -> Checked:
+        return Checked("invalid", invalid_reason=reason)
+
+    confidence = raw.confidence
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence):
+        return invalid("confidence is not a number")
+    if not 0 <= confidence <= 1:
+        return invalid(f"confidence {confidence} is outside 0 to 1")
+    if not isinstance(raw.rationale, str) or not raw.rationale.strip():
+        return invalid("rationale is missing")
+    rationale = _clean_text(raw.rationale, MAX_RATIONALE)
+    confidence = round(float(confidence), 4)
+
+    if raw.value is None:
+        return Checked("no_match", confidence=confidence, rationale=rationale)
+    if not isinstance(raw.value, str):
+        return invalid("suggested value is not text")
+
+    if kind == "unspsc":
+        code = raw.value.strip()
+        if code not in config.accepted_unspsc:
+            return invalid(f"code '{code[:20]}' is not on the buyer's accepted list")
+        if code == current:
+            return Checked("no_match", confidence=confidence, rationale=rationale)
+        return Checked("pending", code, config.unspsc_title(code), confidence, rationale)
+
+    if _CONTROL.search(raw.value.strip()):
+        return invalid("description contains control characters")
+    description = " ".join(raw.value.split())
+    if not description:
+        return invalid("description is empty")
+    if len(description) > MAX_DESCRIPTION:
+        return invalid(f"description is longer than {MAX_DESCRIPTION} characters")
+    if description == " ".join(current.split()):
+        return Checked("no_match", confidence=confidence, rationale=rationale)
+    problem = preservation_problem(current, description)
+    if problem:
+        return invalid(problem)
+    return Checked("pending", description, None, confidence, rationale)
+
+
+def _insert(conn: sqlite3.Connection, catalog_id: int, version_id: int, target: dict[str, Any], checked: Checked,
+            provider: SuggestionProvider, raw: RawProposal) -> int:
+    served_model = raw.model if isinstance(raw.model, str) and raw.model else provider.model
+    cur = conn.execute(
+        "INSERT INTO suggestions (catalog_id, version_id, item_id, item_key, kind, field, based_on_value, input_hash,"
+        " status, suggested_value, suggested_label, confidence, confidence_kind, rationale, invalid_reason, provider,"
+        " model, prompt_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (catalog_id, version_id, target["item_id"], target["item_key"], target["kind"], target["field"],
+         target["based_on_value"], target["input_hash"], checked.status, checked.value, checked.label,
+         checked.confidence, provider.confidence_kind, checked.rationale, checked.invalid_reason, provider.name,
+         served_model[:100], target["prompt_version"], now_iso()))
+    return cur.lastrowid
+
+
+# --- decisions --------------------------------------------------------------
+
+
+def _load_for_decision(conn: sqlite3.Connection, suggestion_id: int) -> sqlite3.Row:
+    s = conn.execute(
+        "SELECT s.*, v.status AS version_status FROM suggestions s JOIN catalog_versions v ON v.id = s.version_id"
+        " WHERE s.id = ?", (suggestion_id,)).fetchone()
+    if s is None:
+        raise NotFound(f"Suggestion {suggestion_id} not found")
+    if s["status"] == "no_match":
+        raise Conflict(f"Suggestion {suggestion_id} is a no-match: there is no value to decide on")
+    if s["status"] == "invalid":
+        raise Conflict(f"Suggestion {suggestion_id} failed validation and cannot be decided")
+    if s["status"] != "pending":
+        raise Conflict(f"Suggestion {suggestion_id} was already {s['status']}")
+    if s["version_status"] != "active":
+        raise Conflict(f"Suggestion {suggestion_id} belongs to a superseded version of the catalog")
+    return s
+
+
+def _current_value(conn: sqlite3.Connection, item_id: int, field: str) -> tuple[str, str]:
+    """(uploaded value, current value) for one field of one item."""
+    item = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
+    uploaded = item["unit_price_raw"] if field == "unit_price" else item[field]
+    corrected = conn.execute("SELECT value FROM corrections WHERE item_id = ? AND field = ?",
+                             (item_id, field)).fetchone()
+    return uploaded, corrected["value"] if corrected else uploaded
+
+
+def accept(db: Database, suggestion_id: int, config: RuleConfig, actor: str) -> dict[str, Any]:
+    with db.connect() as conn:
+        s = _load_for_decision(conn, suggestion_id)
+        uploaded, current = _current_value(conn, s["item_id"], s["field"])
+        if current != s["based_on_value"]:
+            raise Conflict(f"The item's {s['field']} has changed since suggestion {suggestion_id} was made")
+        ts = now_iso()
+        # The status guard makes the decision atomic: a second accept of the same suggestion changes nothing.
+        if conn.execute("UPDATE suggestions SET status = 'accepted', decided_at = ?, decided_by = ?"
+                        " WHERE id = ? AND status = 'pending'", (ts, actor, suggestion_id)).rowcount != 1:
+            raise Conflict(f"Suggestion {suggestion_id} was already decided")
+
+        before = version_stats(conn, s["version_id"])["buy_ready"]
+        item_before = _item_buy_ready(conn, s["item_id"])
+        conn.execute(
+            "INSERT INTO corrections (item_id, field, original_value, value, suggestion_id, carried_from_item_id,"
+            " created_at) VALUES (?, ?, ?, ?, ?, NULL, ?) ON CONFLICT (item_id, field) DO UPDATE SET"
+            " value = excluded.value, suggestion_id = excluded.suggestion_id, carried_from_item_id = NULL,"
+            " created_at = excluded.created_at",
+            (s["item_id"], s["field"], uploaded, s["suggested_value"], suggestion_id, ts))
+        # Whole version, not just this item: a new code can change another item's price-outlier peer group.
+        counts = _sync_issues(conn, s["catalog_id"], s["version_id"], config, actor)
+        after = version_stats(conn, s["version_id"])
+        log_event(conn, "suggestion_accepted", actor, catalog_id=s["catalog_id"], version_id=s["version_id"],
+                  item_id=s["item_id"],
+                  payload={"suggestion_id": suggestion_id, "kind": s["kind"], "field": s["field"],
+                           "provider": s["provider"], "model": s["model"], "prompt_version": s["prompt_version"],
+                           "confidence": s["confidence"], "confidence_kind": s["confidence_kind"],
+                           "buy_ready_before": before["buy_ready_items"],
+                           "buy_ready_after": after["buy_ready"]["buy_ready_items"],
+                           "item_buy_ready_before": item_before,
+                           "item_buy_ready_after": _item_buy_ready(conn, s["item_id"])})
+        return {"suggestion": _suggestion_dict(conn, suggestion_id, config), "rule_run": counts, **after}
+
+
+def reject(db: Database, suggestion_id: int, reason: str | None, actor: str) -> dict[str, Any]:
+    reason = (reason or "").strip()[:MAX_RATIONALE] or None
+    with db.connect() as conn:
+        s = _load_for_decision(conn, suggestion_id)
+        if conn.execute("UPDATE suggestions SET status = 'rejected', decided_at = ?, decided_by = ?,"
+                        " decision_reason = ? WHERE id = ? AND status = 'pending'",
+                        (now_iso(), actor, reason, suggestion_id)).rowcount != 1:
+            raise Conflict(f"Suggestion {suggestion_id} was already decided")
+        log_event(conn, "suggestion_rejected", actor, catalog_id=s["catalog_id"], version_id=s["version_id"],
+                  item_id=s["item_id"],
+                  payload={"suggestion_id": suggestion_id, "kind": s["kind"], "provider": s["provider"],
+                           "model": s["model"], "confidence": s["confidence"], "reason": reason})
+        return _suggestion_dict(conn, suggestion_id)
+
+
+def mark_shown(db: Database, suggestion_ids: list[int], actor: str) -> dict[str, int]:
+    """Log suggestion_shown the first time the queue displays a suggestion, never again."""
+    logged = 0
+    with db.connect() as conn:
+        for sid in dict.fromkeys(suggestion_ids):
+            if conn.execute("UPDATE suggestions SET shown_at = ? WHERE id = ? AND shown_at IS NULL",
+                            (now_iso(), sid)).rowcount:
+                s = conn.execute("SELECT * FROM suggestions WHERE id = ?", (sid,)).fetchone()
+                log_event(conn, "suggestion_shown", actor, catalog_id=s["catalog_id"], version_id=s["version_id"],
+                          item_id=s["item_id"],
+                          payload={"suggestion_id": sid, "kind": s["kind"], "status": s["status"],
+                                   "provider": s["provider"], "confidence": s["confidence"],
+                                   "confidence_kind": s["confidence_kind"]})
+                logged += 1
+    return {"logged": logged}
+
+
+# --- queue ------------------------------------------------------------------
+
+
+def list_queue(db: Database, catalog_id: int, config: RuleConfig, status: str | None = "open",
+               kind: str | None = None, sort: str = "confidence_desc") -> dict[str, Any]:
+    with db.connect() as conn:
+        catalog = conn.execute("SELECT * FROM catalogs WHERE id = ?", (catalog_id,)).fetchone()
+        if catalog is None:
+            raise NotFound(f"Catalog {catalog_id} not found")
+        version_id = catalog["active_version_id"]
+        rows = conn.execute("SELECT id FROM suggestions WHERE version_id = ?", (version_id,)).fetchall()
+        all_items = [_suggestion_dict(conn, r["id"], config) for r in rows]
+
+    counts: dict[str, int] = {}
+    for s in all_items:
+        counts[s["status"]] = counts.get(s["status"], 0) + 1
+    wanted = {"open": {"pending", "no_match"}}.get(status or "", None)
+    items = [s for s in all_items
+             if (status in (None, "all") or (wanted and s["status"] in wanted) or s["status"] == status)
+             and (kind is None or s["kind"] == kind)]
+    reverse = sort != "confidence_asc"
+    items.sort(key=lambda s: (s["status"] != "pending",                       # actionable first
+                              -(s["confidence"] or 0) if reverse else (s["confidence"] or 0),
+                              s["item"]["line_number"]))
+    return {"catalog_id": catalog_id, "version_id": version_id, "counts": counts, "suggestions": items}
+
+
+def _item_buy_ready(conn: sqlite3.Connection, item_id: int) -> bool:
+    return conn.execute("SELECT COUNT(*) FROM issues WHERE item_id = ? AND status = 'open' AND severity = 'error'",
+                        (item_id,)).fetchone()[0] == 0
+
+
+def _suggestion_dict(conn: sqlite3.Connection, suggestion_id: int,
+                     config: RuleConfig | None = None) -> dict[str, Any]:
+    s = conn.execute("SELECT * FROM suggestions WHERE id = ?", (suggestion_id,)).fetchone()
+    item = conn.execute("SELECT * FROM items WHERE id = ?", (s["item_id"],)).fetchone()
+    uploaded, current = _current_value(conn, s["item_id"], s["field"])
+    current_label = None
+    if s["kind"] == "unspsc" and config is not None and current in config.accepted_unspsc:
+        current_label = config.unspsc_title(current)
+    _, description = _current_value(conn, s["item_id"], "description")
+    result = {k: s[k] for k in s.keys() if k not in ("input_hash",)}
+    result.update({
+        "original_value": uploaded,
+        "current_value": current,
+        "current_label": current_label,
+        "stale": current != s["based_on_value"],
+        "low_confidence": s["suggested_value"] is not None and s["confidence"] is not None and s["confidence"] < 0.5,
+        "item": {"id": item["id"], "line_number": item["line_number"], "supplier_id": item["supplier_id"],
+                 "supplier_part_id": item["supplier_part_id"], "description": description},
+    })
+    return result

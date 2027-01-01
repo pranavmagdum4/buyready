@@ -87,6 +87,50 @@ CREATE TABLE IF NOT EXISTS flagged_fingerprints (
     PRIMARY KEY (catalog_id, fingerprint)
 );
 
+-- Model output is stored as a suggestion; only an accept turns it into a correction.
+CREATE TABLE IF NOT EXISTS suggestions (
+    id INTEGER PRIMARY KEY,
+    catalog_id INTEGER NOT NULL REFERENCES catalogs(id),
+    version_id INTEGER NOT NULL REFERENCES catalog_versions(id),
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    item_key TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('unspsc', 'description')),
+    field TEXT NOT NULL,
+    based_on_value TEXT NOT NULL,      -- the item's current value when the suggestion was made
+    input_hash TEXT NOT NULL,          -- provider, model, prompt version and inputs: never ask twice
+    status TEXT NOT NULL CHECK (status IN ('pending', 'no_match', 'invalid', 'accepted', 'rejected')),
+    suggested_value TEXT,
+    suggested_label TEXT,
+    confidence REAL,
+    confidence_kind TEXT NOT NULL CHECK (confidence_kind IN ('match_score', 'model_confidence')),
+    rationale TEXT NOT NULL,
+    invalid_reason TEXT,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    shown_at TEXT,
+    decided_at TEXT,
+    decided_by TEXT,
+    decision_reason TEXT,
+    reused_from_id INTEGER REFERENCES suggestions(id)  -- copied from a superseded version, same input
+);
+CREATE INDEX IF NOT EXISTS idx_suggestions_lookup ON suggestions (catalog_id, item_key, kind, input_hash);
+CREATE INDEX IF NOT EXISTS idx_suggestions_version ON suggestions (version_id, status);
+
+-- Accepted fixes. The uploaded row keeps the supplier's original value; this holds the current value.
+CREATE TABLE IF NOT EXISTS corrections (
+    id INTEGER PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    field TEXT NOT NULL,
+    original_value TEXT NOT NULL,
+    value TEXT NOT NULL,
+    suggestion_id INTEGER NOT NULL REFERENCES suggestions(id),
+    carried_from_item_id INTEGER REFERENCES items(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (item_id, field)
+);
+
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,

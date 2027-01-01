@@ -6,8 +6,10 @@ All rule thresholds live here so they can be tuned against the eval set in one p
 from __future__ import annotations
 
 import csv
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 
 REFERENCE_DIR = Path(__file__).parent / "reference"
 
@@ -49,6 +51,11 @@ class RuleConfig:
     outlier_min_relative_deviation: float = 0.5
     mad_scale: float = 1.4826  # makes MAD comparable to a standard deviation under normality
     mean_ad_scale: float = 1.2533  # same, for the mean absolute deviation fallback when MAD = 0
+    # Titles for accepted codes, shown to reviewers and sent to providers. A code missing here gets its code as title.
+    unspsc_titles: Mapping[str, str] = field(default_factory=dict, hash=False, compare=False)
+
+    def unspsc_title(self, code: str) -> str:
+        return self.unspsc_titles.get(code, code)
 
 
 def _read_reference(name: str) -> list[dict[str, str]]:
@@ -63,8 +70,10 @@ def load_accepted_unspsc() -> dict[str, str]:
 
 def default_rule_config() -> RuleConfig:
     uoms = _read_reference("accepted_uom.csv")
+    titles = load_accepted_unspsc()
     return RuleConfig(
-        accepted_unspsc=frozenset(load_accepted_unspsc()),
+        accepted_unspsc=frozenset(titles),
+        unspsc_titles=MappingProxyType(titles),
         accepted_uom=frozenset(row["code"] for row in uoms),
         pack_uoms=frozenset(row["code"] for row in uoms if row["is_pack"] == "yes"),
     )

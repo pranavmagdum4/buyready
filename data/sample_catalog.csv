@@ -1,0 +1,56 @@
+supplier_id,supplier_name,supplier_part_id,description,unit_price,currency,uom,unspsc_code,manufacturer,manufacturer_part_id,short_name,lead_time_days,contract_id
+MWS,Meridian Workplace Supply,MWS-1001,"Ballpoint pen, blue ink, medium point",0.89,USD,EA,44121704,Inkwell,IW-BP-B,Blue ballpoint pen,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1002,"Ballpoint pen, black ink, medium point",0.89,USD,EA,44121704,Inkwell,IW-BP-K,Black ballpoint pen,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1003,"Ballpoint pen, red ink, fine point",0.95,USD,EA,44121704,Inkwell,IW-BP-R,Red ballpoint pen,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1004,"Rollerball pen, black gel ink, 0.5 mm",1.60,USD,EA,44121701,Inkwell,IW-RB05,Gel rollerball pen,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1005,"Permanent marker, black, chisel tip",1.35,USD,EA,44121708,Inkwell,IW-PM-K,Permanent marker,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1006,"Highlighter, yellow, chisel tip",0.99,USD,EA,44121716,Inkwell,IW-HL-Y,Yellow highlighter,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1007,"Mechanical pencil, 0.7 mm lead, refillable",18.50,USD,EA,44121705,Inkwell,IW-MP07,Mechanical pencil,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1008,"Wooden pencil, HB, pre-sharpened",0.35,USD,EA,44121706,Papercrest,PC-HB1,HB pencil,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1009,PEN BALLPT BLK MED 12/PK,9.60,USD,PK,44121704,Inkwell,IW-BP12K,,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1010,"Highlighters, assorted colours, pack of 6",4.20,USD,EA,44121716,Inkwell,IW-HL6,Highlighter 6-pack,3,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1011,"Copy paper, A4, 80 gsm, white, 500 sheets",5.80,USD,RM,14111507,Papercrest,PC-A4-80,A4 copy paper,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1012,"Multipurpose paper, letter size, 20 lb, 500 sheets",6.10,USD,RM,14111525,Papercrest,PC-LTR-20,Letter paper,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1013,"Stapler, desktop, 20 sheet capacity",11.75,USD,EA,44121615,Fastenwell,FW-ST20,Desktop stapler,4,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1014,"Staples, standard 26/6, box of 5000",3.25,USD,BX,44122107,Fastenwell,FW-266,Standard staples,4,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1015,"Staple remover, jaw style",2.10,USD,EA,44121613,Fastenwell,FW-SR1,Staple remover,4,
+MWS,Meridian Workplace Supply,MWS-1016,"Paper clips, jumbo, smooth finish, box of 100",1.60,USD,BX,44122104,Fastenwell,FW-PC100,Jumbo paper clips,4,
+MWS,Meridian Workplace Supply,MWS-1017,"Binder clips, medium, black, box of 12",2.90,USD,BX,44122105,Fastenwell,FW-BC12,Binder clips,4,
+MWS,Meridian Workplace Supply,MWS-1018,"Scissors, 8 inch, stainless steel blades",4.75,USD,EA,44121618,Keyform,KF-SC8,Office scissors,5,
+MWS,Meridian Workplace Supply,MWS-1019,"Tape dispenser, weighted base, for 1 inch core",8.40,USD,EA,44121605,Keyform,KF-TD1,Tape dispenser,5,
+MWS,Meridian Workplace Supply,MWS-1020,"Pencil sharpener, manual, two hole",2.30,USD,EA,44121619,Keyform,KF-PS2,Pencil sharpener,5,
+MWS,Meridian Workplace Supply,MWS-1021,Rubber bands,3.10,USD,BG,44122101,Keyform,KF-RB,,5,
+MWS,Meridian Workplace Supply,MWS-1022,"Desk organizer, mesh, five compartments",15.90,USD,EA,44111500,Keyform,KF-DO5,Mesh desk organizer,7,
+MWS,Meridian Workplace Supply,MWS-1023,"Toner cartridge, black, high yield, CF-226X compatible",89.00,USD,EA,44103103,Corelink,CL-226X,Black toner,5,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1024,"Ink cartridge, tri-colour, standard yield",24.50,USD,EA,44103105,Corelink,CL-INK3C,Colour ink cartridge,5,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-1001,"Ballpoint pen, blue ink, medium point",0.92,USD,EA,44121704,Inkwell,IW-BP-B,Blue ballpoint pen,2,CT-2027-OFF
+MWS,Meridian Workplace Supply,MWS-2001,"Wireless optical mouse, 3 buttons, USB receiver",14.50,USD,EA,43211708,Corelink,CL-WM3,Wireless mouse,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2002,"USB keyboard, wired, full size, US layout",19.90,USD,EA,43211706,Corelink,CL-KB104,USB keyboard,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2003,"Monitor, 24 inch, LCD, 1920 x 1080, HDMI",139.00,USD,EA,43211900,Voltaro,VT-M24,24 inch monitor,7,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2004,"Touch screen monitor, 22 inch, USB-C",289.00,USD,EA,43211903,Voltaro,VT-T22,Touch monitor,10,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2005,"Notebook computer, 14 inch, 16 GB RAM, 512 GB SSD",849.00,USD,EA,43211503,Voltaro,VT-NB14,14 inch laptop,10,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2006,"Desktop computer, tower, 16 GB RAM, 1 TB SSD",729.00,USD,EA,43211507,Voltaro,VT-DT16,Desktop PC,10,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2007,"Portable hard drive, 2 TB, USB 3.0",74.00,USD,EA,43201827,Corelink,CL-PHD2,2 TB portable drive,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2008,"Solid state drive, 1 TB, 2.5 inch, SATA",68.00,USD,EA,,Corelink,CL-SSD1,1 TB SSD,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2009,"Network switch, 8 port, gigabit, unmanaged",39.00,USD,EA,43222612,Corelink,CL-SW8,8-port switch,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2010,"Wireless access point, dual band, ceiling mount",129.00,USD,EA,4322264,Corelink,CL-AP2,Access point,7,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2011,"Router, small office, 4 LAN ports",89.00,USD,EA,43222609,Corelink,CL-RT4,Office router,7,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2012,USB HEADSET MIC W/ NOISE CANCEL,32.00,USD,EA,43211719,Corelink,CL-HS1,,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2013,"Flatbed scanner, A4, 1200 dpi",119.00,USD,EACH,43211711,Voltaro,VT-SC12,Flatbed scanner,7,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2014,"Tablet computer, 10 inch, 64 GB, Wi-Fi",,USD,EA,43211509,Voltaro,VT-TB10,10 inch tablet,10,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-2015,"USB microphone, cardioid, desktop stand",45.00,USD,EA,43211719,Corelink,CL-MIC2,USB microphone,5,CT-2027-IT
+MWS,Meridian Workplace Supply,MWS-3001,"All purpose cleaner, spray, 32 oz",4.60,USD,BT,47131805,Brisk Clean,BC-AP32,All purpose cleaner,3,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3002,"Glass cleaner, ammonia free, 32 oz",4.20,USD,BT,47131824,Brisk Clean,BC-GL32,Glass cleaner,3,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3003,"Disinfectant, multi-surface, 1 gallon",12.80,USD,GL,47131803,Brisk Clean,BC-DS1G,Disinfectant,3,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3004,"Degreaser, heavy duty, 1 gallon",15.40,USD,GL,47131821,Brisk Clean,BC-DG1G,Degreaser,3,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3005,"Toilet bowl cleaner, 24 oz, case of 12",38.00,USD,EA,47131829,Brisk Clean,BC-TB24,Toilet bowl cleaner,3,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3006,"Safety goggles, anti-fog, clear lens",6.90,USD,EA,46181804,Tidewater Safety,TS-GG1,Safety goggles,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3007,"Safety vest, hi-vis, class 2, size L",9.50,USD,EA,46181500,Tidewater Safety,TS-SV2L,Hi-vis vest,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3008,"Nitrile gloves, powder free, size M, box of 100",11.20,USD,BX,46181500,Tidewater Safety,TS-NG100M,Nitrile gloves,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3009,"LED bulb, A19, 9 W, 2700 K, pack of 4",8.90,USD,PK,39101600,Lumen & Co,LC-A19-4,LED bulbs 4-pack,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3010,"Screwdriver set, 6 piece, insulated",24.00,USD,ST,27111700,Ridgeway Tools,RT-SD6,Screwdriver set,6,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3011,"Wood screws, #8 x 1-1/4 inch, box of 100",5.40,USD,BX,31160000,Ridgeway Tools,RT-WS8,Wood screws,6,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3012,"Adjustable wrench, 10 inch, chrome",13.60,USD,EA,27111700,Ridgeway Tools,RT-AW10,Adjustable wrench,6,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3013,"Fluorescent tube, T8, 4 ft, 32 W",3.75,USD,EA,39101600,Lumen & Co,LC-T8-4,T8 tube,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3014,"Safety goggles, anti fog, clear",7.10,USD,EA,46181804,Tidewater Safety,TS-GG1,Safety goggles,4,CT-2027-MRO
+MWS,Meridian Workplace Supply,MWS-3015,ABSORBENT PADS UNIV 100/BX,42.00,USD,BX,47131800,Brisk Clean,BC-AB100,,6,CT-2027-MRO

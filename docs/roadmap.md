@@ -29,6 +29,7 @@ BuyReady has no users yet, so Reach can't be a user count. It is a **relative 1 
 | F3 AI enrichment + review queue | 8 | 2 | 50% | 1.5 | **5.3** | Now |
 | Issue dismissal ("false flag") with reason, judgment-based rules only | 5 | 1 | 80% | 0.25 | **16.0** | Now (P1) |
 | Inline editing of item fields (price, UOM, description) | 7 | 2 | 80% | 1 | **11.2** | Next |
+| "Possible misclassification" warning: accepted code that doesn't fit the description | 7 | 2 | 50% | 1.5 | **4.7** | Next |
 | CIF and cXML catalog import | 6 | 2 | 80% | 1.5 | **6.4** | Next |
 | Supplier-side review of suggestions before publishing | 6 | 2 | 50% | 1 | **6.0** | Next |
 | Bulk accept of high-confidence suggestions (still human-triggered) | 5 | 1 | 80% | 0.5 | **8.0** | Next |
@@ -45,6 +46,8 @@ BuyReady has no users yet, so Reach can't be a user count. It is a **relative 1 
 
 F3 (AI enrichment) scores lowest of the MVP features because confidence in its impact is low until it is measured. It stays in **Now** because it is the product's core bet and F7 is what raises that confidence. F7 is built alongside F2 so the rule thresholds are tuned against labelled data rather than guessed.
 
+Possible-misclassification warnings have low confidence (50%) because a wrong-but-valid code is hard to detect without new false flags. They wait until the eval set can measure that false-flag rate.
+
 Inline editing scores higher than some Now items but waits for Next: re-upload already gives suppliers a complete fix loop that matches how they work today (edit the source file, upload a new version), and inline edits raise questions about syncing edits back to the supplier's master file.
 
 ## Now: MVP
@@ -52,9 +55,9 @@ Inline editing scores higher than some Now items but waits for Next: re-upload a
 | Feature | Status |
 |---|---|
 | PM artifacts (problem, personas, PRD, roadmap, competitive review) | Done |
-| F1 Catalog ingestion and re-upload versions | API done; UI planned |
-| F2 Quality rules and dismissals | API done; UI planned |
-| F3 AI enrichment + review queue | Planned |
+| F1 Catalog ingestion, re-upload versions, corrected CSV download | Done |
+| F2 Quality rules and dismissals | Done |
+| F3 AI suggestions + review queue | Done (accuracy unmeasured until F7) |
 | F4 Guided buying rules | Planned |
 | F5 Buyer search | Planned |
 | F6 Telemetry + metrics page | Planned |
@@ -62,7 +65,7 @@ Inline editing scores higher than some Now items but waits for Next: re-upload a
 
 ## Next
 
-Inline editing of item fields, CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs (price changes, new and removed items), time-to-buy-ready, roles and authentication.
+Inline editing of item fields, "possible misclassification" warnings (a valid code that doesn't fit the description is not detected today), CIF and cXML import, supplier-side review, human-triggered bulk accept, catalog version diffs (price changes, new and removed items), time-to-buy-ready, roles and authentication.
 
 ## Later
 

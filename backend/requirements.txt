@@ -3,6 +3,8 @@ uvicorn[standard]>=0.30
 python-multipart>=0.0.9
 pydantic>=2.7
 python-dotenv>=1.0
+anthropic>=2.25
+google-genai>=3.12
 
 # dev / test
 pytest>=8.0

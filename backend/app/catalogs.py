@@ -7,7 +7,9 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import sqlite3
 from typing import Any
@@ -17,6 +19,7 @@ from app.db import Database
 from app.events import log_event, now_iso
 from app.ingest import ParsedCatalog, SchemaError, parse_catalog
 from app.rules import DISMISSIBLE_RULES, Finding, item_keys, parse_price, run_rules
+from app.text_checks import neutralise_cell
 
 
 class NotFound(Exception):
@@ -92,7 +95,9 @@ def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCata
             (version_id, line, key, parse_price(row["unit_price"]), *(row[c] for c in ALL_COLUMNS)),
         )
 
+    carried = 0
     if previous_version_id is not None:
+        carried = _carry_over_corrections(conn, previous_version_id, version_id)
         conn.execute("UPDATE catalog_versions SET status = 'superseded' WHERE id = ?", (previous_version_id,))
     conn.execute("UPDATE catalogs SET active_version_id = ? WHERE id = ?", (version_id, catalog_id))
 
@@ -109,6 +114,7 @@ def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCata
         "items_stored": len(parsed.rows),
         "currency": parsed.currency,
         "ignored_columns": parsed.ignored_columns,
+        "carried_over_fixes": carried,
         **version_stats(conn, version_id),
         "changes": _diff(conn, previous_version_id, version_id) if previous_version_id else None,
     }
@@ -118,15 +124,51 @@ def _store_version(conn: sqlite3.Connection, catalog_id: int, parsed: ParsedCata
 # --- rule runs --------------------------------------------------------------
 
 
-def _row_from_item(item: sqlite3.Row) -> dict[str, str]:
-    return {c: item["unit_price_raw"] if c == "unit_price" else item[c] for c in ALL_COLUMNS}
+def _row_from_item(item: sqlite3.Row, overrides: dict[str, str] | None = None) -> dict[str, str]:
+    """The item's current values: the uploaded row with any accepted corrections applied."""
+    row = {c: item["unit_price_raw"] if c == "unit_price" else item[c] for c in ALL_COLUMNS}
+    row.update(overrides or {})
+    return row
+
+
+def load_corrections(conn: sqlite3.Connection, version_id: int) -> dict[int, dict[str, str]]:
+    corrections: dict[int, dict[str, str]] = {}
+    for r in conn.execute(
+            "SELECT c.item_id, c.field, c.value FROM corrections c JOIN items i ON i.id = c.item_id"
+            " WHERE i.version_id = ?", (version_id,)):
+        corrections.setdefault(r["item_id"], {})[r["field"]] = r["value"]
+    return corrections
+
+
+def current_rows(conn: sqlite3.Connection, version_id: int) -> tuple[list[sqlite3.Row], list[dict[str, str]]]:
+    items = conn.execute("SELECT * FROM items WHERE version_id = ? ORDER BY id", (version_id,)).fetchall()
+    corrections = load_corrections(conn, version_id)
+    return items, [_row_from_item(i, corrections.get(i["id"])) for i in items]
+
+
+def _carry_over_corrections(conn: sqlite3.Connection, previous_version_id: int, version_id: int) -> int:
+    """Carry an accepted fix to the new version when the supplier's value is still the one it replaced."""
+    new_items = {r["item_key"]: r for r in conn.execute("SELECT * FROM items WHERE version_id = ?", (version_id,))}
+    carried = 0
+    for c in conn.execute(
+            "SELECT c.*, i.item_key FROM corrections c JOIN items i ON i.id = c.item_id"
+            " WHERE i.version_id = ? ORDER BY c.id", (previous_version_id,)).fetchall():
+        item = new_items.get(c["item_key"])
+        if item is None or _row_from_item(item)[c["field"]] != c["original_value"]:
+            continue
+        conn.execute(
+            "INSERT INTO corrections (item_id, field, original_value, value, suggestion_id, carried_from_item_id,"
+            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (item["id"], c["field"], c["original_value"], c["value"], c["suggestion_id"], c["item_id"], now_iso()))
+        carried += 1
+    return carried
 
 
 def _sync_issues(conn: sqlite3.Connection, catalog_id: int, version_id: int,
                  config: RuleConfig, actor: str) -> dict[str, int]:
     """Run the rules on a version and reconcile stored issues by fingerprint."""
-    items = conn.execute("SELECT * FROM items WHERE version_id = ? ORDER BY id", (version_id,)).fetchall()
-    findings = run_rules([_row_from_item(i) for i in items], config, [i["line_number"] for i in items])
+    items, rows = current_rows(conn, version_id)
+    findings = run_rules(rows, config, [i["line_number"] for i in items])
 
     existing = {r["fingerprint"]: r for r in conn.execute(
         "SELECT id, fingerprint, status FROM issues WHERE version_id = ?", (version_id,))}
@@ -300,7 +342,45 @@ def list_items(db: Database, catalog_id: int, version_id: int | None = None) -> 
             " (SELECT COUNT(*) FROM issues s WHERE s.item_id = i.id AND s.status = 'open' AND s.severity = 'warning')"
             "   AS open_warnings"
             " FROM items i WHERE i.version_id = ? ORDER BY i.line_number", (version_id,)).fetchall()
-        return [{**dict(r), "buy_ready": r["open_errors"] == 0} for r in rows]
+        corrections = load_corrections(conn, version_id)
+        original: dict[int, dict[str, str]] = {}
+        for c in conn.execute(
+                "SELECT c.item_id, c.field, c.original_value FROM corrections c"
+                " JOIN items i ON i.id = c.item_id WHERE i.version_id = ?", (version_id,)):
+            original.setdefault(c["item_id"], {})[c["field"]] = c["original_value"]
+        result = []
+        for r in rows:
+            # Top-level fields are current values; original_values holds the supplier's value for corrected fields.
+            current = _row_from_item(r, corrections.get(r["id"]))
+            item = {**dict(r), **{k: v for k, v in current.items() if k != "unit_price"}}
+            item["unit_price_raw"] = current["unit_price"]
+            item["original_values"] = original.get(r["id"], {})
+            item["buy_ready"] = r["open_errors"] == 0
+            result.append(item)
+        return result
+
+
+# --- corrected CSV export (US-1.4) ------------------------------------------
+
+
+def export_corrected_csv(db: Database, catalog_id: int, actor: str) -> tuple[str, str]:
+    with db.connect() as conn:
+        catalog = _get_catalog_row(conn, catalog_id)
+        version_id = catalog["active_version_id"]
+        version = _get_version_row(conn, version_id)
+        items, rows = current_rows(conn, version_id)
+        order = sorted(range(len(items)), key=lambda i: items[i]["line_number"])
+        out = io.StringIO()
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(ALL_COLUMNS)
+        for i in order:
+            writer.writerow([neutralise_cell(rows[i][c]) for c in ALL_COLUMNS])
+        corrected = sum(1 for _ in conn.execute(
+            "SELECT 1 FROM corrections c JOIN items i ON i.id = c.item_id WHERE i.version_id = ?", (version_id,)))
+        log_event(conn, "corrected_csv_downloaded", actor, catalog_id=catalog_id, version_id=version_id,
+                  payload={"rows": len(items), "corrected_values": corrected})
+        filename = f"catalog_{catalog_id}_v{version['version_number']}_corrected.csv"
+        return filename, out.getvalue()
 
 
 def list_events(db: Database, event_type: str | None = None) -> list[dict[str, Any]]:

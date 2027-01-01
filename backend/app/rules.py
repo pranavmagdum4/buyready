@@ -13,13 +13,16 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from app.config import REQUIRED_FIELDS, RuleConfig
+from app.text_checks import readability_problems
 
 ERROR = "error"
 WARNING = "warning"
 
 # Judgment-based rules can be dismissed as false flags. Fact-based errors cannot
 # (PRD US-2.3), so a dismissal can never make an item without a price buy-ready.
-DISMISSIBLE_RULES = frozenset({"duplicate_manufacturer_part", "price_outlier", "uom_pack_conflict"})
+DISMISSIBLE_RULES = frozenset({
+    "duplicate_manufacturer_part", "price_outlier", "uom_pack_conflict", "description_hard_to_read",
+})
 
 _ISSUE_ORDER = {
     "missing_required_field": 0,
@@ -27,6 +30,7 @@ _ISSUE_ORDER = {
     "uom_mismatch": 2,
     "unspsc_not_accepted": 3,
     "price_outlier": 4,
+    "description_quality": 5,
 }
 
 _PRICE_RE = re.compile(r"^\d+(\.\d+)?$")
@@ -110,6 +114,7 @@ def run_rules(
     findings += _uom(rows, config)
     findings += _unspsc(rows, config)
     findings += _price_outliers(rows, config, exclude=later_duplicates)
+    findings += _readability(rows)
     findings.sort(key=lambda f: (f.row_index, _ISSUE_ORDER[f.issue_type], f.rule_code, f.field or ""))
     return findings
 
@@ -297,4 +302,20 @@ def _price_outliers(rows: list[dict[str, str]], config: RuleConfig, exclude: set
                             f"{len(members)} comparable items (same UNSPSC class, UOM and currency)",
                             (f"{price:.4f}", uom, currency, unspsc_class))
                 )
+    return findings
+
+
+# --- description_quality ----------------------------------------------------
+
+
+def _readability(rows: list[dict[str, str]]) -> list[Finding]:
+    findings = []
+    for i, row in enumerate(rows):
+        description = row.get("description", "").strip()
+        problems = readability_problems(description)
+        if problems:
+            findings.append(
+                Finding(i, "description_quality", "description_hard_to_read", WARNING, "description",
+                        "Description is hard to read: " + "; ".join(problems), (description,))
+            )
     return findings

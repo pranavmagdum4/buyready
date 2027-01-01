@@ -2,6 +2,8 @@ import os
 
 # The module-level app in app.main is not used by tests; keep it from creating a file on disk.
 os.environ["DATABASE_PATH"] = ":memory:"
+# Tests never reach a real model, whatever a developer's .env says (load_dotenv won't override this).
+os.environ["LLM_PROVIDER"] = "baseline"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

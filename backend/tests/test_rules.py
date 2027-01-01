@@ -82,7 +82,7 @@ def test_uom_is_case_insensitive():
     "Sticky notes 3x3 yellow 12PK",
     "Paper clips, 100 per box",
     "Labels, white, 100 ct",
-    "Highlighters PK/6",
+    "Highlighters, yellow, chisel tip, PK/6",
 ])
 def test_pack_description_with_each_uom_is_a_warning(description):
     [finding] = run_rules([make_row(1, description=description, uom="EA")], CFG)
@@ -199,4 +199,5 @@ def test_exact_duplicate_rows_are_left_out_of_the_peer_group():
 # --- dismissibility ---------------------------------------------------------
 
 def test_only_judgment_based_rules_are_dismissible():
-    assert DISMISSIBLE_RULES == {"duplicate_manufacturer_part", "price_outlier", "uom_pack_conflict"}
+    assert DISMISSIBLE_RULES == {"duplicate_manufacturer_part", "price_outlier", "uom_pack_conflict",
+                                 "description_hard_to_read"}
