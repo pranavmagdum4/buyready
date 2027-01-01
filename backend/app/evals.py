@@ -28,6 +28,7 @@ import sys
 import tempfile
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
@@ -254,6 +255,7 @@ def run(split: str, provider_factory: Callable[[], SuggestionProvider] = provide
                                            max(n_targets, 1), confirm_max_cost_usd)
         queue = suggestions.list_queue(db, cid, config, status="all", kind="unspsc")["suggestions"]
         answers = {lines[s["item"]["line_number"]]: s for s in queue}
+        calls = _paid_calls(db) if provider.paid else None
         spend = costs.import_calls(db, Database(main_db)) if provider.paid else None
 
     rules = score_rules(labels, flagged)
@@ -266,9 +268,28 @@ def run(split: str, provider_factory: Callable[[], SuggestionProvider] = provide
         **rules,
         "unspsc": score_unspsc(labels, answers, flagged),
         "unchecked_quality": unchecked_quality(labels),
-        "suggestion_run": {k: run_summary.get(k) for k in ("requested", "created", "errors", "run_cost_usd")},
+        "suggestion_run": {k: run_summary.get(k) for k in ("requested", "created", "errors", "run_cost_usd",
+                                                             "stopped_on_error", "not_run_after_error",
+                                                             "budget_stopped", "not_run_budget")},
+        "llm_calls": calls,
         "spend_carried_to_main_db": spend,
     }
+
+
+def _paid_calls(db: Database) -> dict[str, Any]:
+    """Tokens and cost of the paid calls this run made, from the records the cost guard wrote."""
+    with db.connect() as conn:
+        own = costs.db_id(conn)
+        rows = [dict(r) for r in conn.execute("SELECT * FROM llm_calls ORDER BY id")
+                if r["origin"] is None or str(r["origin"]).startswith(f"{own}:")]
+    estimated = sum((Decimal(r["estimated_cost_usd"]) for r in rows if r["estimated_cost_usd"]), Decimal(0))
+    charged = sum((Decimal(r["counted_usd"]) for r in rows), Decimal(0))
+    return {"calls": len(rows), "outcomes": dict(Counter(r["outcome"] for r in rows)),
+            "served_models": sorted({r["served_model"] or r["model"] for r in rows}),
+            "input_tokens": sum(r["input_tokens"] or 0 for r in rows),
+            "output_tokens": sum(r["output_tokens"] or 0 for r in rows),
+            "estimated_cost_usd": costs.money(estimated), "charged_usd": costs.money(charged),
+            "errors": [r["error"] for r in rows if r["error"]]}
 
 
 # --- recording -------------------------------------------------------------------------------
@@ -537,10 +558,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.split is None:
         parser.error("--split is required")
     main_db = None
-    provider = suggestions._build(provider_from_env)
-    if provider.paid:
+    if os.getenv("LLM_PROVIDER", "baseline").strip().lower() != "baseline":
+        # Load credentials before the provider is built. Variables already set for this process win.
         from dotenv import load_dotenv
         load_dotenv(REPO / ".env")
+    provider = suggestions._build(provider_from_env)
+    if provider.paid:
         main_db = os.getenv("DATABASE_PATH", str(REPO / "backend" / "buyready.db"))
     if args.split == "test":
         check_test_guard(results, provider, args.rerun_reason)

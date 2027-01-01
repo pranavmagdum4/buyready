@@ -227,6 +227,23 @@ def test_a_confirmed_paid_eval_is_charged_to_the_main_budget_once(tmp_path):
         spent = costs.spent_usd(conn)
     assert spent == Decimal("0.12") * calls  # $0.10 input + $0.02 output per call, at the fake's prices
     assert result["spend_carried_to_main_db"]["imported"] == calls
+    usage = result["llm_calls"]
+    assert usage["calls"] == calls and usage["outcomes"] == {"ok": calls}
+    assert (usage["input_tokens"], usage["output_tokens"]) == (100 * calls, 10 * calls)
+    assert Decimal(usage["estimated_cost_usd"]) == Decimal("0.12") * calls
+
+
+def test_calls_seeded_from_the_main_database_are_not_counted_as_this_runs(tmp_path):
+    main_db = str(tmp_path / "main.db")
+    Database(main_db)
+    provider = PaidFake(worst="0.001", usage=(10, 1), unspsc=code("43211708"))  # $0.012 a call
+    with pytest.raises(suggestions.ConfirmationRequired) as exc:
+        evals.run("tuning", lambda: provider, None, main_db)
+    estimate = exc.value.preview["estimated_max_cost_usd"]
+    first = evals.run("tuning", lambda: provider, estimate, main_db)
+    second = evals.run("tuning", lambda: provider, estimate, main_db)  # main db now holds the first run's calls
+    assert second["llm_calls"]["calls"] == first["llm_calls"]["calls"] > 0
+    assert second["suggestion_run"]["budget_stopped"] is False
 
 
 # --- the changes made while tuning (each came from a tuning-set failure) ----------------------
