@@ -1,0 +1,1445 @@
+{
+ "dataset": "synthetic",
+ "runs": [
+  {
+   "dataset": "synthetic",
+   "split": "tuning",
+   "items": 118,
+   "provider": "baseline",
+   "model": "keyword-baseline-v1",
+   "prompt_version": "keywords-v1",
+   "run_at": "2027-01-01T13:23:21+00:00",
+   "commit": "8d41c60",
+   "uncommitted_changes": true,
+   "rules": {
+    "required_blank": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_not_positive": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "currency_malformed": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_key": {
+     "issue_type": "duplicate_item",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_manufacturer_part": {
+     "issue_type": "duplicate_item",
+     "severity": "warning",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 2,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "uom_not_accepted": {
+     "issue_type": "uom_mismatch",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "uom_pack_conflict": {
+     "issue_type": "uom_mismatch",
+     "severity": "warning",
+     "expected": 4,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1,
+     "precision": 1.0,
+     "recall": 0.75,
+     "near_misses": 5,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "unspsc_missing": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_malformed": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_not_on_list": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 13,
+     "flagged": 13,
+     "tp": 13,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_outlier": {
+     "issue_type": "price_outlier",
+     "severity": "warning",
+     "expected": 7,
+     "flagged": 12,
+     "tp": 4,
+     "fp": 8,
+     "fn": 3,
+     "precision": 0.3333,
+     "recall": 0.5714,
+     "near_misses": 8,
+     "near_misses_flagged": 4,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": false,
+     "target_checks": {
+      "precision": false
+     }
+    },
+    "description_hard_to_read": {
+     "issue_type": "description_quality",
+     "severity": "warning",
+     "expected": 5,
+     "flagged": 7,
+     "tp": 4,
+     "fp": 3,
+     "fn": 1,
+     "precision": 0.5714,
+     "recall": 0.8,
+     "near_misses": 3,
+     "near_misses_flagged": 2,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": false,
+     "target_checks": {
+      "precision": false
+     }
+    }
+   },
+   "issue_types": {
+    "missing_required_field": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "required_blank",
+      "price_not_positive",
+      "currency_malformed"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "duplicate_item": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "duplicate_key",
+      "duplicate_manufacturer_part"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "uom_mismatch": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 1,
+     "rules": [
+      "uom_not_accepted",
+      "uom_pack_conflict"
+     ],
+     "precision": 1.0,
+     "recall": 0.8571
+    },
+    "unspsc_not_accepted": {
+     "tp": 20,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "unspsc_missing",
+      "unspsc_malformed",
+      "unspsc_not_on_list"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "price_outlier": {
+     "tp": 4,
+     "fp": 8,
+     "fn": 3,
+     "rules": [
+      "price_outlier"
+     ],
+     "precision": 0.3333,
+     "recall": 0.5714
+    },
+    "description_quality": {
+     "tp": 4,
+     "fp": 3,
+     "fn": 1,
+     "rules": [
+      "description_hard_to_read"
+     ],
+     "precision": 0.5714,
+     "recall": 0.8
+    }
+   },
+   "failures": [
+    {
+     "eval_id": "B-PCK-04",
+     "rule_code": "uom_pack_conflict",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Wooden pencils, HB, dozen",
+     "note": "a dozen listed as EA; should be DZ"
+    },
+    {
+     "eval_id": "A-DSK-09",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Tape dispenser, desktop, grey",
+     "note": "decimal slip: should be 6.40"
+    },
+    {
+     "eval_id": "A-SAF-04",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Safety goggles, splash resistant",
+     "note": "extra digit: should be 6.40; fewer than 5 comparable items"
+    },
+    {
+     "eval_id": "B-PER-08",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Ergonomic keyboard, split layout",
+     "note": "entered as 0.59 instead of 59.00"
+    },
+    {
+     "eval_id": "A-DSK-08",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Stapler, heavy duty, 100-sheet capacity",
+     "note": "heavy-duty model, correctly priced"
+    },
+    {
+     "eval_id": "A-PEN-11",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Executive ballpoint pen, brushed steel, gift case",
+     "note": "expensive, but the price is right for this pen"
+    },
+    {
+     "eval_id": "A-VWC-01",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Monitor, 24 inch, full HD",
+     "note": "coded as a keyboard: on the accepted list, but wrong"
+    },
+    {
+     "eval_id": "B-PAP-04",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Premium multipurpose paper, 28 lb, letter",
+     "note": ""
+    },
+    {
+     "eval_id": "B-PAP-06",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Copy paper, 11 x 17, tabloid, 500 sheets",
+     "note": "tabloid paper costs more; correctly priced"
+    },
+    {
+     "eval_id": "B-PCK-01",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Highlighters, assorted, 6/PK",
+     "note": ""
+    },
+    {
+     "eval_id": "B-PCK-04",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Wooden pencils, HB, dozen",
+     "note": "a dozen listed as EA; should be DZ"
+    },
+    {
+     "eval_id": "B-PER-07",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Flatbed scanner, A4, 4800 dpi",
+     "note": "a scanner shares a class with mice; correctly priced"
+    },
+    {
+     "eval_id": "A-TXT-04",
+     "rule_code": "description_hard_to_read",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Ntbk 15.6in i5 8GB 256SSD",
+     "note": "abbreviations, but in mixed case"
+    },
+    {
+     "eval_id": "A-TXT-06",
+     "rule_code": "description_hard_to_read",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Stapler, 20 sheets",
+     "note": "short but clear"
+    },
+    {
+     "eval_id": "A-TXT-07",
+     "rule_code": "description_hard_to_read",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "USB wired mouse",
+     "note": "short but clear"
+    },
+    {
+     "eval_id": "B-PCK-01",
+     "rule_code": "description_hard_to_read",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Highlighters, assorted, 6/PK",
+     "note": ""
+    }
+   ],
+   "near_misses": {
+    "total": 21,
+    "flagged": 6
+   },
+   "unspsc": {
+    "labelled": 20,
+    "with_code": 12,
+    "no_code_fits": 8,
+    "outcomes": {
+     "code_when_none": 3,
+     "exact": 6,
+     "no_match_correct": 5,
+     "no_match_wrong": 6
+    },
+    "top1_8digit": {
+     "correct": 6,
+     "of": 12,
+     "rate": 0.5
+    },
+    "top1_6digit": {
+     "correct": 6,
+     "of": 12,
+     "rate": 0.5
+    },
+    "no_match_when_code_fits": {
+     "count": 6,
+     "of": 12
+    },
+    "wrong_code": {
+     "count": 0,
+     "of": 12
+    },
+    "no_match_correct": {
+     "correct": 5,
+     "of": 8,
+     "rate": 0.625
+    },
+    "code_when_none": {
+     "count": 3,
+     "of": 8
+    },
+    "overall_correct": {
+     "correct": 11,
+     "of": 20,
+     "rate": 0.55
+    },
+    "by_confidence": [
+     {
+      "bucket": "0.00-0.49",
+      "answers": 11,
+      "correct": 5,
+      "accuracy": 0.4545
+     },
+     {
+      "bucket": "0.50-0.79",
+      "answers": 8,
+      "correct": 5,
+      "accuracy": 0.625
+     },
+     {
+      "bucket": "0.80-1.00",
+      "answers": 1,
+      "correct": 1,
+      "accuracy": 1.0
+     }
+    ],
+    "items": [
+     {
+      "eval_id": "A-UNS-01",
+      "true_unspsc": "43211708",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "Cordless optical pointing device, 2.4 GHz"
+     },
+     {
+      "eval_id": "A-UNS-02",
+      "true_unspsc": "43211902",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "27 inch IPS screen, QHD resolution"
+     },
+     {
+      "eval_id": "A-UNS-03",
+      "true_unspsc": "44103103",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "Laser printer cartridge, black, 3,000 page yield"
+     },
+     {
+      "eval_id": "A-UNS-04",
+      "true_unspsc": "44121704",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "Stick pen, oil-based ink, 1.0 mm, blue"
+     },
+     {
+      "eval_id": "A-UNS-05",
+      "true_unspsc": "43222640",
+      "answer": "43222640",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Ceiling-mount Wi-Fi 6 access point"
+     },
+     {
+      "eval_id": "A-UNS-06",
+      "true_unspsc": "43201830",
+      "answer": "43201830",
+      "outcome": "exact",
+      "confidence": 1.0,
+      "correct": true,
+      "description": "Internal solid state drive, 1 TB, SATA"
+     },
+     {
+      "eval_id": "A-UNS-07",
+      "true_unspsc": "43222612",
+      "answer": "43222612",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Network switch, 24 port, gigabit, managed"
+     },
+     {
+      "eval_id": "A-UNS-08",
+      "true_unspsc": "27111700",
+      "answer": "27111700",
+      "outcome": "exact",
+      "confidence": 0.5,
+      "correct": true,
+      "description": "Cross-head screwdriver set, 6 pieces"
+     },
+     {
+      "eval_id": "A-UNS-09",
+      "true_unspsc": "47131805",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "Lemon-scented surface spray, 750 ml"
+     },
+     {
+      "eval_id": "A-UNS-10",
+      "true_unspsc": "39101600",
+      "answer": null,
+      "outcome": "no_match_wrong",
+      "confidence": 0.0,
+      "correct": false,
+      "description": "LED tube, 4 ft, T8, daylight"
+     },
+     {
+      "eval_id": "A-UNS-11",
+      "true_unspsc": "44122105",
+      "answer": "44122105",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Bulldog clip, 32 mm, steel"
+     },
+     {
+      "eval_id": "A-UNS-12",
+      "true_unspsc": "43211503",
+      "answer": "43211503",
+      "outcome": "exact",
+      "confidence": 0.5,
+      "correct": true,
+      "description": "Laptop, 14 inch, 8 GB RAM"
+     },
+     {
+      "eval_id": "A-UNS-13",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Desk organizer, bamboo, four compartments"
+     },
+     {
+      "eval_id": "A-UNS-14",
+      "true_unspsc": "none",
+      "answer": "43211708",
+      "outcome": "code_when_none",
+      "confidence": 0.5,
+      "correct": false,
+      "description": "Mouse pad, fabric, non-slip base"
+     },
+     {
+      "eval_id": "A-UNS-15",
+      "true_unspsc": "none",
+      "answer": "43211902",
+      "outcome": "code_when_none",
+      "confidence": 0.5,
+      "correct": false,
+      "description": "Monitor arm, dual, gas spring"
+     },
+     {
+      "eval_id": "A-UNS-16",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Hand sanitiser gel, 500 ml pump"
+     },
+     {
+      "eval_id": "A-UNS-17",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Whiteboard, magnetic, 36 x 24 inch"
+     },
+     {
+      "eval_id": "A-UNS-18",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "HDMI cable, 2 m, high speed"
+     },
+     {
+      "eval_id": "A-UNS-19",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "First aid kit, 50 person"
+     },
+     {
+      "eval_id": "A-UNS-20",
+      "true_unspsc": "none",
+      "answer": "39101600",
+      "outcome": "code_when_none",
+      "confidence": 0.5,
+      "correct": false,
+      "description": "Desk lamp, LED, adjustable arm"
+     }
+    ]
+   },
+   "unchecked_quality": [
+    {
+     "eval_id": "A-VWC-01",
+     "description": "Monitor, 24 inch, full HD",
+     "uploaded": "43211706",
+     "true_unspsc": "43211902",
+     "note": "coded as a keyboard: on the accepted list, but wrong"
+    }
+   ],
+   "suggestion_run": {
+    "requested": 20,
+    "created": {
+     "pending": 9,
+     "no_match": 11,
+     "invalid": 0
+    },
+    "errors": [],
+    "run_cost_usd": null
+   },
+   "spend_carried_to_main_db": null,
+   "label": "before tuning"
+  },
+  {
+   "dataset": "synthetic",
+   "split": "tuning",
+   "items": 118,
+   "provider": "baseline",
+   "model": "keyword-baseline-v2",
+   "prompt_version": "keywords-v2",
+   "run_at": "2027-01-01T13:26:33+00:00",
+   "commit": "8d41c60",
+   "uncommitted_changes": true,
+   "rules": {
+    "required_blank": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_not_positive": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "currency_malformed": {
+     "issue_type": "missing_required_field",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_key": {
+     "issue_type": "duplicate_item",
+     "severity": "error",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "duplicate_manufacturer_part": {
+     "issue_type": "duplicate_item",
+     "severity": "warning",
+     "expected": 2,
+     "flagged": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 2,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "uom_not_accepted": {
+     "issue_type": "uom_mismatch",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 1,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "uom_pack_conflict": {
+     "issue_type": "uom_mismatch",
+     "severity": "warning",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 5,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    },
+    "unspsc_missing": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 4,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_malformed": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 3,
+     "flagged": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "unspsc_not_on_list": {
+     "issue_type": "unspsc_not_accepted",
+     "severity": "error",
+     "expected": 13,
+     "flagged": 13,
+     "tp": 13,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "near_misses": 0,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.95,
+      "recall": 0.9
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true,
+      "recall": true
+     }
+    },
+    "price_outlier": {
+     "issue_type": "price_outlier",
+     "severity": "warning",
+     "expected": 7,
+     "flagged": 12,
+     "tp": 4,
+     "fp": 8,
+     "fn": 3,
+     "precision": 0.3333,
+     "recall": 0.5714,
+     "near_misses": 8,
+     "near_misses_flagged": 4,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": false,
+     "target_checks": {
+      "precision": false
+     }
+    },
+    "description_hard_to_read": {
+     "issue_type": "description_quality",
+     "severity": "warning",
+     "expected": 5,
+     "flagged": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 1,
+     "precision": 1.0,
+     "recall": 0.8,
+     "near_misses": 3,
+     "near_misses_flagged": 0,
+     "target": {
+      "precision": 0.8
+     },
+     "target_met": true,
+     "target_checks": {
+      "precision": true
+     }
+    }
+   },
+   "issue_types": {
+    "missing_required_field": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "required_blank",
+      "price_not_positive",
+      "currency_malformed"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "duplicate_item": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "duplicate_key",
+      "duplicate_manufacturer_part"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "uom_mismatch": {
+     "tp": 7,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "uom_not_accepted",
+      "uom_pack_conflict"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "unspsc_not_accepted": {
+     "tp": 20,
+     "fp": 0,
+     "fn": 0,
+     "rules": [
+      "unspsc_missing",
+      "unspsc_malformed",
+      "unspsc_not_on_list"
+     ],
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "price_outlier": {
+     "tp": 4,
+     "fp": 8,
+     "fn": 3,
+     "rules": [
+      "price_outlier"
+     ],
+     "precision": 0.3333,
+     "recall": 0.5714
+    },
+    "description_quality": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 1,
+     "rules": [
+      "description_hard_to_read"
+     ],
+     "precision": 1.0,
+     "recall": 0.8
+    }
+   },
+   "failures": [
+    {
+     "eval_id": "A-DSK-09",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Tape dispenser, desktop, grey",
+     "note": "decimal slip: should be 6.40"
+    },
+    {
+     "eval_id": "A-SAF-04",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Safety goggles, splash resistant",
+     "note": "extra digit: should be 6.40; fewer than 5 comparable items"
+    },
+    {
+     "eval_id": "B-PER-08",
+     "rule_code": "price_outlier",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Ergonomic keyboard, split layout",
+     "note": "entered as 0.59 instead of 59.00"
+    },
+    {
+     "eval_id": "A-DSK-08",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Stapler, heavy duty, 100-sheet capacity",
+     "note": "heavy-duty model, correctly priced"
+    },
+    {
+     "eval_id": "A-PEN-11",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Executive ballpoint pen, brushed steel, gift case",
+     "note": "expensive, but the price is right for this pen"
+    },
+    {
+     "eval_id": "A-VWC-01",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Monitor, 24 inch, full HD",
+     "note": "coded as a keyboard: on the accepted list, but wrong"
+    },
+    {
+     "eval_id": "B-PAP-04",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Premium multipurpose paper, 28 lb, letter",
+     "note": ""
+    },
+    {
+     "eval_id": "B-PAP-06",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Copy paper, 11 x 17, tabloid, 500 sheets",
+     "note": "tabloid paper costs more; correctly priced"
+    },
+    {
+     "eval_id": "B-PCK-01",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Highlighters, assorted, 6/PK",
+     "note": ""
+    },
+    {
+     "eval_id": "B-PCK-04",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": false,
+     "description": "Wooden pencils, HB, dozen",
+     "note": "a dozen listed as EA; should be DZ"
+    },
+    {
+     "eval_id": "B-PER-07",
+     "rule_code": "price_outlier",
+     "kind": "false flag",
+     "near_miss": true,
+     "description": "Flatbed scanner, A4, 4800 dpi",
+     "note": "a scanner shares a class with mice; correctly priced"
+    },
+    {
+     "eval_id": "A-TXT-05",
+     "rule_code": "description_hard_to_read",
+     "kind": "missed",
+     "near_miss": false,
+     "description": "Degr. conc. 1qt",
+     "note": ""
+    }
+   ],
+   "near_misses": {
+    "total": 21,
+    "flagged": 4
+   },
+   "unspsc": {
+    "labelled": 20,
+    "with_code": 12,
+    "no_code_fits": 8,
+    "outcomes": {
+     "exact": 12,
+     "no_match_correct": 8
+    },
+    "top1_8digit": {
+     "correct": 12,
+     "of": 12,
+     "rate": 1.0
+    },
+    "top1_6digit": {
+     "correct": 12,
+     "of": 12,
+     "rate": 1.0
+    },
+    "no_match_when_code_fits": {
+     "count": 0,
+     "of": 12
+    },
+    "wrong_code": {
+     "count": 0,
+     "of": 12
+    },
+    "no_match_correct": {
+     "correct": 8,
+     "of": 8,
+     "rate": 1.0
+    },
+    "code_when_none": {
+     "count": 0,
+     "of": 8
+    },
+    "overall_correct": {
+     "correct": 20,
+     "of": 20,
+     "rate": 1.0
+    },
+    "by_confidence": [
+     {
+      "bucket": "0.00-0.49",
+      "answers": 8,
+      "correct": 8,
+      "accuracy": 1.0
+     },
+     {
+      "bucket": "0.50-0.79",
+      "answers": 10,
+      "correct": 10,
+      "accuracy": 1.0
+     },
+     {
+      "bucket": "0.80-1.00",
+      "answers": 2,
+      "correct": 2,
+      "accuracy": 1.0
+     }
+    ],
+    "items": [
+     {
+      "eval_id": "A-UNS-01",
+      "true_unspsc": "43211708",
+      "answer": "43211708",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Cordless optical pointing device, 2.4 GHz"
+     },
+     {
+      "eval_id": "A-UNS-02",
+      "true_unspsc": "43211902",
+      "answer": "43211902",
+      "outcome": "exact",
+      "confidence": 0.5,
+      "correct": true,
+      "description": "27 inch IPS screen, QHD resolution"
+     },
+     {
+      "eval_id": "A-UNS-03",
+      "true_unspsc": "44103103",
+      "answer": "44103103",
+      "outcome": "exact",
+      "confidence": 1.0,
+      "correct": true,
+      "description": "Laser printer cartridge, black, 3,000 page yield"
+     },
+     {
+      "eval_id": "A-UNS-04",
+      "true_unspsc": "44121704",
+      "answer": "44121704",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Stick pen, oil-based ink, 1.0 mm, blue"
+     },
+     {
+      "eval_id": "A-UNS-05",
+      "true_unspsc": "43222640",
+      "answer": "43222640",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Ceiling-mount Wi-Fi 6 access point"
+     },
+     {
+      "eval_id": "A-UNS-06",
+      "true_unspsc": "43201830",
+      "answer": "43201830",
+      "outcome": "exact",
+      "confidence": 1.0,
+      "correct": true,
+      "description": "Internal solid state drive, 1 TB, SATA"
+     },
+     {
+      "eval_id": "A-UNS-07",
+      "true_unspsc": "43222612",
+      "answer": "43222612",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Network switch, 24 port, gigabit, managed"
+     },
+     {
+      "eval_id": "A-UNS-08",
+      "true_unspsc": "27111700",
+      "answer": "27111700",
+      "outcome": "exact",
+      "confidence": 0.5,
+      "correct": true,
+      "description": "Cross-head screwdriver set, 6 pieces"
+     },
+     {
+      "eval_id": "A-UNS-09",
+      "true_unspsc": "47131805",
+      "answer": "47131805",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Lemon-scented surface spray, 750 ml"
+     },
+     {
+      "eval_id": "A-UNS-10",
+      "true_unspsc": "39101600",
+      "answer": "39101600",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "LED tube, 4 ft, T8, daylight"
+     },
+     {
+      "eval_id": "A-UNS-11",
+      "true_unspsc": "44122105",
+      "answer": "44122105",
+      "outcome": "exact",
+      "confidence": 0.75,
+      "correct": true,
+      "description": "Bulldog clip, 32 mm, steel"
+     },
+     {
+      "eval_id": "A-UNS-12",
+      "true_unspsc": "43211503",
+      "answer": "43211503",
+      "outcome": "exact",
+      "confidence": 0.5,
+      "correct": true,
+      "description": "Laptop, 14 inch, 8 GB RAM"
+     },
+     {
+      "eval_id": "A-UNS-13",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Desk organizer, bamboo, four compartments"
+     },
+     {
+      "eval_id": "A-UNS-14",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Mouse pad, fabric, non-slip base"
+     },
+     {
+      "eval_id": "A-UNS-15",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Monitor arm, dual, gas spring"
+     },
+     {
+      "eval_id": "A-UNS-16",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Hand sanitiser gel, 500 ml pump"
+     },
+     {
+      "eval_id": "A-UNS-17",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Whiteboard, magnetic, 36 x 24 inch"
+     },
+     {
+      "eval_id": "A-UNS-18",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "HDMI cable, 2 m, high speed"
+     },
+     {
+      "eval_id": "A-UNS-19",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "First aid kit, 50 person"
+     },
+     {
+      "eval_id": "A-UNS-20",
+      "true_unspsc": "none",
+      "answer": null,
+      "outcome": "no_match_correct",
+      "confidence": 0.0,
+      "correct": true,
+      "description": "Desk lamp, LED, adjustable arm"
+     }
+    ]
+   },
+   "unchecked_quality": [
+    {
+     "eval_id": "A-VWC-01",
+     "description": "Monitor, 24 inch, full HD",
+     "uploaded": "43211706",
+     "true_unspsc": "43211902",
+     "note": "coded as a keyboard: on the accepted list, but wrong"
+    }
+   ],
+   "suggestion_run": {
+    "requested": 20,
+    "created": {
+     "pending": 12,
+     "no_match": 8,
+     "invalid": 0
+    },
+    "errors": [],
+    "run_cost_usd": null
+   },
+   "spend_carried_to_main_db": null,
+   "label": "after tuning"
+  }
+ ]
+}

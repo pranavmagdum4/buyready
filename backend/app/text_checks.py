@@ -13,6 +13,20 @@ ABBREVIATIONS = frozenset({
     "ASST", "ASSTD", "BALLPT", "BLK", "BLU", "CLR", "GRN", "MED", "RTRCT", "STD", "WHT", "W/", "W/O",
 })
 _TOKEN_STRIP = ".,;:()[]"
+MIN_WORDS = 3
+# Units buyers read without trouble, although they have no vowels.
+UNITS = frozenset({
+    "mm", "cm", "km", "nm", "ml", "gsm", "dpi", "ppm", "rpm", "hz", "khz", "mhz", "ghz", "kg", "lb", "lbs",
+    "qt", "pt", "ft", "yd", "sq", "pcs", "pkg", "ctn", "tb", "gb", "mb", "kb", "kw", "kwh", "mbps", "gbps", "psi",
+})
+_VOWELS = set("aeiouyAEIOUY")
+
+
+def _vowelless_abbreviation(token: str) -> bool:
+    """'Ntbk', 'Kbd', 'clnr': a mixed- or lower-case word of 3+ letters with no vowel is almost always
+    a shortened word. All-caps words are left to the acronym and all-capitals checks."""
+    return (len(token) >= 3 and token.isalpha() and not token.isupper() and not (set(token) & _VOWELS)
+            and token.lower() not in UNITS)
 
 
 def readability_problems(description: str) -> list[str]:
@@ -22,16 +36,19 @@ def readability_problems(description: str) -> list[str]:
         return []
     words = text.split()
     problems = []
-    if len(words) < 4:
-        problems.append("fewer than 4 words")
+    if len(words) < MIN_WORDS:
+        problems.append(f"fewer than {MIN_WORDS} words")
     letters = [c for c in text if c.isalpha()]
     if len(letters) >= 6 and all(c.isupper() for c in letters):
         problems.append("all capitals")
     found = []
     for word in words:
-        token = word.strip(_TOKEN_STRIP).upper()
+        raw = word.strip(_TOKEN_STRIP)
+        token = raw.upper()
         if token in ABBREVIATIONS or token.startswith("W/"):
             found.append(token if token in ABBREVIATIONS else "W/")
+        elif _vowelless_abbreviation(raw):
+            found.append(raw)
     if found:
         problems.append("abbreviations (" + ", ".join(dict.fromkeys(found)) + ")")
     return problems

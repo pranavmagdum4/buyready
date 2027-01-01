@@ -91,13 +91,17 @@ def item_keys(rows: list[dict[str, str]]) -> list[str]:
     return keys
 
 
+_DOZEN_PATTERN = re.compile(r"\bdozen\b", re.I)  # "Wooden pencils, HB, dozen": 12 items
+
+
 def find_pack_quantity(description: str) -> str | None:
-    """The first phrase stating a pack of more than one item, for example '12/PK'."""
+    """The first phrase stating a pack of more than one item, for example '12/PK' or 'dozen'."""
     for pattern in _PACK_PATTERNS:
         for match in pattern.finditer(description or ""):
             if int(match.group("n")) > 1:
                 return match.group(0)
-    return None
+    dozen = _DOZEN_PATTERN.search(description or "")
+    return dozen.group(0) if dozen else None
 
 
 def run_rules(

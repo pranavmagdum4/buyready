@@ -18,7 +18,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     "14111525": ("multipurpose paper", "multi-purpose paper"),
     "27111700": ("screwdriver", "wrench", "nut driver", "hex key", "allen key"),
     "31161500": ("screw", "screws", "wood screw", "machine screw"),
-    "39101600": ("light bulb", "lightbulb", "led bulb", "lamp", "fluorescent tube"),
+    "39101600": ("light bulb", "lightbulb", "led bulb", "lamp", "fluorescent tube", "led tube"),
     "43201803": ("hard disk drive", "hard drive", "hdd"),
     "43201827": ("portable hard drive", "external hard drive", "portable drive"),
     "43201830": ("solid state drive", "ssd"),
@@ -26,15 +26,15 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     "43211507": ("desktop computer", "desktop pc", "tower pc"),
     "43211509": ("tablet",),
     "43211706": ("keyboard",),
-    "43211708": ("mouse", "trackball"),
+    "43211708": ("mouse", "trackball", "pointing device"),
     "43211711": ("scanner",),
     "43211719": ("microphone", "headset mic"),
-    "43211902": ("monitor", "lcd", "display"),
-    "43211903": ("touch screen monitor", "touchscreen monitor"),
+    "43211902": ("monitor", "lcd", "display", "screen"),
+    "43211903": ("touch screen monitor", "touchscreen monitor", "touch screen", "touchscreen"),
     "43222609": ("router",),
     "43222612": ("network switch", "ethernet switch", "port switch"),
     "43222640": ("wireless access point", "access point", "wifi ap"),
-    "44103103": ("toner",),
+    "44103103": ("toner", "laser cartridge", "laser printer cartridge"),
     "44103105": ("ink cartridge", "inkjet cartridge"),
     "44121605": ("tape dispenser",),
     "44121613": ("staple remover",),
@@ -42,7 +42,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     "44121618": ("scissors",),
     "44121619": ("pencil sharpener",),
     "44121701": ("rollerball", "roller ball", "gel pen"),
-    "44121704": ("ballpoint", "ball point", "ballpt"),
+    "44121704": ("ballpoint", "ball point", "ballpt", "stick pen"),
     "44121705": ("mechanical pencil",),
     "44121706": ("wooden pencil", "graphite pencil", "hb pencil"),
     "44121708": ("marker", "permanent marker", "dry erase marker"),
@@ -54,11 +54,16 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     "46181500": ("safety vest", "hi-vis", "high visibility", "coverall", "work gloves", "nitrile gloves"),
     "46181804": ("goggles", "safety glasses"),
     "47131803": ("disinfectant",),
-    "47131805": ("all purpose cleaner", "all-purpose cleaner", "general purpose cleaner", "multi-surface cleaner"),
+    "47131805": ("all purpose cleaner", "all-purpose cleaner", "general purpose cleaner", "multi-surface cleaner",
+                 "surface spray", "surface cleaner"),
     "47131821": ("degreaser",),
     "47131824": ("glass cleaner", "window cleaner"),
     "47131829": ("toilet cleaner", "toilet bowl cleaner"),
 }
+
+# Accessories and fixtures named after the product they go with. They are removed before matching, so
+# "mouse pad" doesn't match "mouse" and "desk lamp" (a light fixture) doesn't match "lamp" (a bulb).
+NOT_THE_PRODUCT = ("mouse pad", "mouse mat", "monitor arm", "monitor mount", "desk lamp", "floor lamp")
 
 # Longer keywords are more specific, so they outweigh short ones ("touch screen monitor" > "monitor").
 def _weight(keyword: str) -> float:
@@ -78,10 +83,10 @@ ACRONYMS = frozenset({"AA", "AAA", "AC", "DC", "DVD", "HD", "HDD", "HDMI", "IT",
 
 class BaselineProvider:
     name = "baseline"
-    model = "keyword-baseline-v1"
+    model = "keyword-baseline-v2"
     paid = False
     confidence_kind = "match_score"
-    unspsc_prompt_version = "keywords-v1"
+    unspsc_prompt_version = "keywords-v2"
     description_prompt_version = "abbreviations-v1"
 
     def worst_case_usd(self, kind, item, options) -> Decimal:
@@ -92,6 +97,8 @@ class BaselineProvider:
 
     def suggest_unspsc(self, item: ItemContext, options: list[CodeOption]) -> RawProposal:
         text = " " + re.sub(r"[^a-z0-9-]+", " ", f"{item.description} {item.short_name}".lower()) + " "
+        for phrase in NOT_THE_PRODUCT:
+            text = text.replace(f" {phrase} ", " ")
         scores: dict[str, tuple[float, list[str]]] = {}
         for option in options:
             hits = [k for k in KEYWORDS.get(option.code, ()) if f" {k} " in text]

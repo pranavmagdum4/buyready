@@ -5,7 +5,7 @@ from app.text_checks import neutralise_cell, preservation_problem, readability_p
 
 @pytest.mark.parametrize("description, expected", [
     ("Ballpoint pen, blue ink, medium point", []),
-    ("Stapler", ["fewer than 4 words"]),
+    ("Stapler", ["fewer than 3 words"]),
     ("PEN BALLPOINT BLUE MEDIUM", ["all capitals"]),
     ("Pen, ballpoint, BLK, medium point", ["abbreviations (BLK)"]),
     ("Desk lamp W/ USB charging port", ["abbreviations (W/)"]),
