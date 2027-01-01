@@ -54,7 +54,10 @@ function MetricCard({ m }) {
   return (
     <article className={`metric ${m.kind === "planned" ? "metric-planned" : ""} ${m.kind === "table" ? "metric-wide" : ""}`}>
       <div className="metric-head">
-        <h3>{m.name}</h3>
+        <h3>
+          {m.name}
+          {m.eval_label && <span className="eval-badge">{m.eval_label}</span>}
+        </h3>
         <span className={`metric-value ${empty ? "metric-empty" : ""} ${tone}`}>{m.display}</span>
       </div>
       <p className="metric-def">{m.definition}</p>

@@ -25,7 +25,7 @@ BuyReady uses [semantic versioning](https://semver.org). Versions before 1.0 may
 - F3 Review: accept re-runs the rules on the whole version; 409 with no change if the version is superseded, the value changed or the suggestion was already decided; supplier's original value kept next to the current value; `suggestion_shown` logged once per suggestion
 - F1 US-1.3 accepted fixes carry over to a re-upload when the supplier's value is unchanged
 - F1 US-1.4 corrected CSV download, with spreadsheet formula cells neutralised and restored on re-upload
-- F2 `description_hard_to_read` warning (fewer than 4 words, all capitals, known abbreviations); dismissible
+- F2 `description_hard_to_read` warning (fewer than 4 words, all capitals, known abbreviations; changed while tuning, see below); dismissible
 - UI (React + Vite): Upload and issues, and Review queue, with loading, empty and error states; simulated roles, no login
 - Synthetic `data/sample_catalog.csv` (55 rows)
 - 189 automated tests, all with fake providers
@@ -46,11 +46,19 @@ BuyReady uses [semantic versioning](https://semver.org). Versions before 1.0 may
 - `python -m app.spend <db>` carries recorded spend from a temporary database into the main one, counting each call once
 - One live smoke test of Claude Haiku 5.5 on 5 items ([results](live-smoke-test.md)): 5 calls, $0.000977, all suggestions left for review. Not an accuracy result
 
+- F7 Synthetic eval set in `data/eval/`: 237 invented items with hand-written labels (true UNSPSC code or none, rules that should fire, planted near misses), split into a tuning set (118) and a held-out test set (119) before tuning
+- F7 `python -m app.evals --split tuning|test`: precision and recall per rule code and issue type, near misses flagged, UNSPSC top-1 accuracy at 8 and 6 digits with no-match counted separately, accuracy by confidence bucket, provider, model, date and commit; writes [evals.md](evals.md) and `evals.json`. A second held-out run for the same setup needs `--rerun-reason`; paid providers stop at the estimate until confirmed and are charged to the main budget
+- F7 results on the held-out set (synthetic, baseline): every error rule at 100% precision and recall (35/35); `price_outlier` precision 38% (5/13), **launch target missed**; UNSPSC right code 9/13, right "no match" 6/8
+- Metrics page: UNSPSC suggestion accuracy and the offline false-flag rate now come from the held-out eval run, with a "Synthetic eval set" badge
+- 327 automated tests
+
 ### Fixed
 - The baseline's "Match score 0.00" no longer shows on no-match cards
 - Upload and issues: the "Resolved" stat card and the re-upload comparison no longer look contradictory; the card is now "Fixed in BuyReady" (accepted suggestions in this version) and the comparison reads "fixed by this upload / still open / new in this version"
 
 ### Changed
+- Tuned on the tuning set only ([log](../data/eval/tuning_log.md)): `description_hard_to_read` flags fewer than 3 words (was 4) and vowel-less mixed-case abbreviations such as "Ntbk"; `uom_pack_conflict` treats "dozen" as a pack; baseline `keyword-baseline-v2` (`keywords-v2`) adds a few synonyms and ignores accessory phrases such as "mouse pad" and "desk lamp". `price_outlier` unchanged: no variant tried reached its target
+- PRD v0.5: F7 as built (US-7.3 tuning and held-out sets), rule changes from tuning, the UNSPSC target set from the first baseline run
 - PRD v0.4: US-3.7 cost guard; F4, F5 and F6 specified as built (threshold boundary, server-side recalculation, 409s, ranking tie-break, result explanations, metric sources, AI spend, demo label)
 - PRD v0.3: F3 rewritten (separate generate action, no-match, untrusted text, provenance, 409 refusals, whole-version re-run), US-1.4 added, known limitations
 - PRD v0.2: repositioned from validation to proposed fixes and quality checks; re-upload versioning; accepted code and UOM lists; price outlier and dismissal rules specified in full; selection metrics split into preferred, contracted and either

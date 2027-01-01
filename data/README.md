@@ -4,7 +4,7 @@ Everything here is **synthetic**. The suppliers (Meridian Workplace Supply, Harb
 
 The metrics page recognises these files by their content hash and labels its data **"Demo data, not real usage"** whenever one of them has been uploaded.
 
-`sample_catalog.csv` is a 55-row demo catalog in the BuyReady template format: office supplies, IT and MRO from one fictional distributor, priced in USD. It is for trying the app and for screenshots. It is **not** the eval set (planned, F7), and it is not used to tune any rule.
+`sample_catalog.csv` is a 55-row demo catalog in the BuyReady template format: office supplies, IT and MRO from one fictional distributor, priced in USD. It is for trying the app and for screenshots. It is **not** the eval set, which is separate (237 invented items in [`eval/`](eval/README.md)), and it is not used to tune any rule.
 
 Planted problems, so the demo exercises every rule:
 

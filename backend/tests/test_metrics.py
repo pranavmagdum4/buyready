@@ -37,7 +37,9 @@ def test_every_metric_has_a_definition_window_and_source(client):
         assert m["definition"] and m["window"] and m["source"] and m["group"] in ("north_star", "input", "guardrail")
 
 
-def test_zero_denominators_show_no_data_yet(client):
+def test_zero_denominators_show_no_data_yet(client, monkeypatch):
+    from app import evals
+    monkeypatch.setattr(evals, "load_results", lambda *a: {"runs": []})  # no eval run recorded yet
     body = metrics(client)
     for m in body["metrics"]:
         if m["kind"] == "ratio":
@@ -154,3 +156,53 @@ def test_demo_label_when_data_comes_from_the_samples_or_own_clicks(client, monke
     source = metrics(client)["data_source"]
     assert source["demo"] is True and source["label"] == "Demo data, not real usage"
     assert "data/sample_catalog.csv" in source["reasons"][0]
+
+
+# --- eval-based metrics (F7) ---------------------------------------------------------------------
+
+
+def _eval_results(split="test", provider="baseline"):
+    return {"runs": [{
+        "split": split, "provider": provider, "model": "keyword-baseline-v2", "items": 119,
+        "run_at": "2027-01-01T10:00:00+00:00", "commit": "abc1234",
+        "rules": {"price_outlier": {"severity": "warning", "flagged": 10, "fp": 6, "near_misses": 7,
+                                    "near_misses_flagged": 4},
+                  "required_blank": {"severity": "error", "flagged": 4, "fp": 0, "near_misses": 0,
+                                     "near_misses_flagged": 0}},
+        "unspsc": {"with_code": 13, "no_code_fits": 8, "top1_8digit": {"correct": 9, "of": 13},
+                   "top1_6digit": {"correct": 10, "of": 13}, "no_match_when_code_fits": {"count": 3},
+                   "no_match_correct": {"correct": 6}, "code_when_none": {"count": 2}},
+    }]}
+
+
+def test_eval_metrics_come_from_the_held_out_run_and_are_labelled_synthetic(client, monkeypatch):
+    from app import evals
+    monkeypatch.setattr(evals, "load_results", lambda *a: _eval_results())
+    body = metrics(client)
+    accuracy = metric(body, "unspsc_suggestion_accuracy")
+    assert accuracy["kind"] == "ratio" and accuracy["eval_label"] == "Synthetic eval set"
+    assert (accuracy["numerator"]["value"], accuracy["denominator"]["value"]) == (9, 13)
+    assert "held-out test set" in accuracy["window"] and "abc1234" in accuracy["window"]
+    assert "synthetic" in accuracy["source"]
+    assert {"measure": "Right 6-digit class", "result": "77% (10 of 13)"} in accuracy["breakdown"]
+    offline = metric(body, "false_flag_rate_offline")
+    assert (offline["numerator"]["value"], offline["denominator"]["value"]) == (6, 10)  # warning rules only
+    assert offline["eval_label"] == "Synthetic eval set"
+    assert [r["rule"] for r in offline["breakdown"]] == ["price_outlier"]
+
+
+@pytest.mark.parametrize("results", [{"runs": []}, _eval_results(split="tuning"), _eval_results(provider="claude")])
+def test_eval_metrics_say_no_data_until_a_baseline_test_run_exists(client, monkeypatch, results):
+    from app import evals
+    monkeypatch.setattr(evals, "load_results", lambda *a: results)
+    body = metrics(client)
+    for metric_id in ("unspsc_suggestion_accuracy", "false_flag_rate_offline"):
+        m = metric(body, metric_id)
+        assert m["kind"] == "planned" and m["value"] is None and m["display"].startswith("no data yet")
+
+
+def test_an_eval_catalog_upload_counts_as_demo_data(client, monkeypatch):
+    monkeypatch.setenv("BUYREADY_REAL_USAGE", "1")
+    content = (Path(__file__).resolve().parents[2] / "data" / "eval" / "tuning.csv").read_bytes()
+    assert upload(client, content=content).status_code == 201
+    assert metrics(client)["data_source"]["demo"] is True

@@ -12,9 +12,118 @@ This page is written by `python -m app.evals` from [evals.json](evals.json). Eac
 - UNSPSC accuracy is measured on every item whose code needs fixing. The denominator includes items the rules never sent to the provider, so a rules miss counts against suggestions too. "No match" is counted separately from right and wrong codes.
 - Launch targets (PRD section 8): each error rule precision ≥ 0.95 and recall ≥ 0.90; each warning rule precision ≥ 0.80. No UNSPSC target was set before the first baseline run.
 
+## Summary (held-out test set, baseline)
+
+- Error rules: launch target met by every rule.
+- Warning rules: launch target **missed**.
+- Rules that missed their target: `price_outlier`.
+- Near misses flagged by mistake: 6 of 20.
+- UNSPSC, keyword baseline: right code for 69% (9/13) of items with a fitting code, right "no match" for 75% (6/8) of items with none.
+
+### Tuning set against test set
+
+The tuning set was tuned on, so its scores are fitted to it. The gap is how much of the tuning did not carry over to new wording.
+
+| Measure | Tuning set (after tuning) | Test set |
+|---|---|---|
+| `price_outlier` precision | 33% (4/12) | 38% (5/13) |
+| `description_hard_to_read` precision | 100% (4/4) | 80% (4/5) |
+| `description_hard_to_read` recall | 80% (4/5) | 80% (4/5) |
+| UNSPSC right 8-digit code | 100% (12/12) | 69% (9/13) |
+| UNSPSC right "no match" | 100% (8/8) | 75% (6/8) |
+
+### Weakest results
+
+- `price_outlier` precision: 38% (5/13)
+- UNSPSC top-1 accuracy (8-digit): 69% (9/13)
+- UNSPSC correct "no match": 75% (6/8)
+- `uom_pack_conflict` recall: 75% (3/4)
+- `description_hard_to_read` precision: 80% (4/5)
+
 ## Held-out test set
 
-Not run yet.
+### Test set, baseline
+
+- Provider: `baseline`, model `keyword-baseline-v2`, prompt `keywords-v2`
+- Run at 2027-01-01T13:28:14+00:00, commit `ff8a487`
+- 119 items
+
+**Rules, per rule code**
+
+| Rule | Severity | Precision | Recall | Near misses flagged | Target | Met? |
+|---|---|---|---|---|---|---|
+| `required_blank` | error | 100% (4/4) | 100% (4/4) | 0 of 0 | P ≥ 0.95, R ≥ 0.90 | met |
+| `price_not_positive` | error | 100% (3/3) | 100% (3/3) | 0 of 0 | P ≥ 0.95, R ≥ 0.90 | met |
+| `currency_malformed` | error | 100% (2/2) | 100% (2/2) | 0 of 1 | P ≥ 0.95, R ≥ 0.90 | met |
+| `duplicate_key` | error | 100% (2/2) | 100% (2/2) | 0 of 1 | P ≥ 0.95, R ≥ 0.90 | met |
+| `duplicate_manufacturer_part` | warning | 100% (2/2) | 100% (2/2) | 0 of 2 | P ≥ 0.80 | met |
+| `uom_not_accepted` | error | 100% (3/3) | 100% (3/3) | 0 of 1 | P ≥ 0.95, R ≥ 0.90 | met |
+| `uom_pack_conflict` | warning | 100% (3/3) | 75% (3/4) | 0 of 5 | P ≥ 0.80 | met |
+| `unspsc_missing` | error | 100% (4/4) | 100% (4/4) | 0 of 0 | P ≥ 0.95, R ≥ 0.90 | met |
+| `unspsc_malformed` | error | 100% (3/3) | 100% (3/3) | 0 of 0 | P ≥ 0.95, R ≥ 0.90 | met |
+| `unspsc_not_on_list` | error | 100% (14/14) | 100% (14/14) | 0 of 0 | P ≥ 0.95, R ≥ 0.90 | met |
+| `price_outlier` | warning | 38% (5/13) | 83% (5/6) | 5 of 7 | P ≥ 0.80 | **missed** |
+| `description_hard_to_read` | warning | 80% (4/5) | 80% (4/5) | 1 of 3 | P ≥ 0.80 | met |
+
+**Rules, per issue type**
+
+| Issue type | Precision | Recall |
+|---|---|---|
+| `missing_required_field` | 100% (9/9) | 100% (9/9) |
+| `duplicate_item` | 100% (4/4) | 100% (4/4) |
+| `uom_mismatch` | 100% (6/6) | 86% (6/7) |
+| `unspsc_not_accepted` | 100% (21/21) | 100% (21/21) |
+| `price_outlier` | 38% (5/13) | 83% (5/6) |
+| `description_quality` | 80% (4/5) | 80% (4/5) |
+
+**UNSPSC suggestions**
+
+21 items need a code: 13 have a fitting code on the accepted list, 8 have none.
+
+| Measure | Result |
+|---|---|
+| Top-1 accuracy, 8-digit commodity (items with a fitting code) | 69% (9/13) |
+| Top-1 accuracy, 6-digit class (items with a fitting code) | 69% (9/13) |
+| Said "no match" although a code fits | 31% (4/13) |
+| Gave a wrong code | 0% (0/13) |
+| Correct "no match" (items where no code fits) | 75% (6/8) |
+| Gave a code although none fits | 25% (2/8) |
+| Overall correct (right code or right "no match") | 71% (15/21) |
+| Not asked (no rule flagged the code) or invalid answer | 0 not asked, 0 invalid |
+
+By confidence (the baseline's confidence is a keyword match score, not a probability):
+
+| Confidence | Answers | Correct |
+|---|---|---|
+| 0.00-0.49 | 10 | 60% (6/10) |
+| 0.50-0.79 | 10 | 80% (8/10) |
+| 0.80-1.00 | 1 | 100% (1/1) |
+
+### Every failure on the test set
+
+Each row is a real miss or false flag from the run above, not a selection.
+
+| Item | Rule | Failure | Description | Label note |
+|---|---|---|---|---|
+| A-PCK-04 | `uom_pack_conflict` | missed | Markers, set of 4, assorted | a set of 4 listed as EA; should be ST |
+| B-SAF-04 | `price_outlier` | missed | Hi-vis vest, orange, reflective | typo: should be 8.90; fewer than 5 comparable items |
+| A-CMP-05 | `price_outlier` | false flag (a planted near miss) | Mobile workstation laptop, 16 inch, 64 GB RAM | workstation, correctly priced |
+| A-DSP-06 | `price_outlier` | false flag (a planted near miss) | Curved ultrawide monitor, 34 inch, WQHD | large monitor, correctly priced |
+| A-PCK-01 | `price_outlier` | false flag | Ballpoint pens, black, pack of 12 | a pack of 12 listed as EA; the price fits the pack, so the UOM is what's wrong |
+| A-PER-07 | `price_outlier` | false flag (a planted near miss) | Document scanner, duplex, 30 pages per minute | a scanner shares a class with mice; correctly priced |
+| B-CLN-03 | `price_outlier` | false flag | Disinfectant cleaner, hospital grade, 32 oz |  |
+| B-CLN-05 | `price_outlier` | false flag | Heavy duty degreaser, 32 oz |  |
+| B-DSK-07 | `price_outlier` | false flag (a planted near miss) | Electric pencil sharpener, auto stop | electric model, correctly priced |
+| B-PEN-11 | `price_outlier` | false flag (a planted near miss) | Refillable fountain-style rollerball, lacquered barrel | expensive, but the price is right for this pen |
+| B-TXT-05 | `description_hard_to_read` | missed | Mon 27in QHD HAS | abbreviations, but in mixed case |
+| B-TXT-06 | `description_hard_to_read` | false flag (a planted near miss) | Highlighter, yellow | short but clear |
+| B-UNS-04 | UNSPSC suggestion | no match wrong: no code, truth 44121704 | Biro, blue, medium nib, pack of 10 | |
+| B-UNS-05 | UNSPSC suggestion | no match wrong: no code, truth 43222640 | Wireless AP, dual band, wall plate | |
+| B-UNS-08 | UNSPSC suggestion | no match wrong: no code, truth 27111700 | Adjustable spanner, 10 inch | |
+| B-UNS-09 | UNSPSC suggestion | no match wrong: no code, truth 47131829 | Washroom bowl gel cleaner, 750 ml | |
+| B-UNS-15 | UNSPSC suggestion | code when none: 43211706, truth none | Keyboard tray, under-desk, sliding | |
+| B-UNS-16 | UNSPSC suggestion | code when none: 43211503, truth none | Laptop stand, aluminium, adjustable | |
+| B-VWC-01 | (no rule) | not caught: valid but wrong code 44121716, truth 44121704 | Ballpoint pen, black ink, fine point | coded as a highlighter: on the accepted list, but wrong |
 
 ## Tuning set
 
@@ -152,9 +261,27 @@ By confidence (the baseline's confidence is a keyword match score, not a probabi
 | A-TXT-05 | `description_hard_to_read` | missed | Degr. conc. 1qt |  |
 | A-VWC-01 | (no rule) | not caught: valid but wrong code 43211706, truth 43211902 | Monitor, 24 inch, full HD | coded as a keyboard: on the accepted list, but wrong |
 
+## Tuning log
+
+Every change below came from a failure on the **tuning set**. The test set was not run until all of them were made. The same person wrote the test set and did the tuning, so the held-out set is not blind: it was written before tuning, but its wording was known while tuning. To limit that, no word or phrase that appears only in the test set was added.
+
+| Change | Tuning-set failure behind it | Effect on the tuning set |
+|---|---|---|
+| `description_hard_to_read`: flag descriptions of fewer than **3** words (was 4) | All 3 false flags were clear 3-word descriptions: "Stapler, 20 sheets", "USB wired mouse", "Highlighters, assorted, 6/PK" | false flags 3 → 0 |
+| `description_hard_to_read`: a mixed- or lower-case word of 3+ letters with no vowel counts as an abbreviation, except units such as `gsm`, `dpi`, `mm` | "Ntbk 15.6in i5 8GB 256SSD" was missed | found. "Degr. conc. 1qt" is still missed: it was only caught before by the word count |
+| `uom_pack_conflict`: "dozen" is a pack quantity | "Wooden pencils, HB, dozen" sold as EA was missed | recall 3/4 → 4/4 |
+| Baseline `keyword-baseline-v2`: new keywords "pointing device", "screen", "touch screen", "laser (printer) cartridge", "stick pen", "surface spray", "surface cleaner", "LED tube" | 6 items got "no match" although a code fits | 6 → 0 |
+| Baseline `keyword-baseline-v2`: "mouse pad", "mouse mat", "monitor arm", "monitor mount", "desk lamp", "floor lamp" are removed before matching | 3 accessories and fixtures got the code of the product they go with | 3 → 0 |
+
+Tried and not kept: five variants of `price_outlier` (log-scale prices, thresholds from 2.5 to 3.5, ratio limits from 2x to 4x, commodity-level peers before class-level ones). None reached the 0.80 precision target on the tuning set, and most lost a planted error. The false flags are real premium items (a 100-sheet stapler, an executive pen, a scanner among mice) that price alone can't tell apart from a typo in a small, mixed peer group. The rule is unchanged, and it is a dismissible warning for this reason.
+
+The tuning-set scores after these changes are close to perfect because they were fitted to it. Use the test set's numbers.
+
 ## Limits of this eval
 
 - Synthetic and small: 237 items, written by the same person who wrote the rules. Real catalogs will have problems nobody thought to plant.
+- The error rules score 100% because the planted errors are clear-cut (a blank price, an 8-digit code that isn't on the list) and there are only 2 to 14 of each. That shows the rules do what they say, not that they would find every real problem.
+- The test set is held out but not blind: it was written before tuning, by the person who then tuned. No word that appears only in the test set was added while tuning (see the tuning log).
 - Labels were written before the rules were run on the set, but by someone who knew the rules. The hardest cases ("Ntbk 15.6in i5", a set of 4 sold as EA) were included because we expected misses.
 - Description rewrites are not scored yet (planned): they need a human or model judge.
 - The keyword baseline is a floor for comparison, not a product answer.

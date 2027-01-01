@@ -2,10 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | v0.4 (v0.3 approved; v0.4 adds the cost guard and the F4 to F6 details as built) |
+| **Status** | v0.5 (v0.4 approved; v0.5 adds F7 as built and the rule changes made while tuning) |
 | **Owner** | Pranav Magdum (PM) |
 | **Last updated** | 2027-01-01 |
 | **Related** | [Problem statement](problem-statement.md) · [Personas](personas.md) · [Roadmap](roadmap.md) · [Competitive review](competitive-review.md) |
+
+**Changes in v0.5:** F7 as built: a 237-item synthetic eval set split into tuning and held-out test sets before tuning, with a guard against re-running the test set; the eval script's measures. Rule changes from tuning-set failures: `description_hard_to_read` flags fewer than 3 words (was 4) and vowel-less mixed-case abbreviations; `uom_pack_conflict` treats "dozen" as a pack. The eval-based metrics now come from the held-out run. UNSPSC target set from the first baseline run (section 8).
 
 **Changes in v0.4:** US-3.7 cost guard for paid providers (Haiku 5.5 default at low effort, no retries, 1,000 output tokens, 10 items a run, confirmation of the estimated maximum, per-call cost records, a persistent total budget). F4: policy validation, Decimal money, exactly-at-threshold is within policy, server-side recalculation and 409s at submission, preferred alternatives narrowed to the same commodity code. F5: matching rules, the price tie-break and a per-result explanation. F6: each metric's source and window, AI spend, and the "Demo data, not real usage" label. UI: Search and request, Policies and Metrics screens.
 
@@ -136,11 +138,11 @@ Priorities: **P0** must ship in the MVP, **P1** should ship, **P2** only if time
 | `duplicate_item` | `duplicate_manufacturer_part` | Same supplier, different part IDs, same `manufacturer` + `manufacturer_part_id` | warning (on the later row) | yes |
 | `price_outlier` | `price_outlier` | See the price outlier rule below | warning | yes |
 | `uom_mismatch` | `uom_not_accepted` | `uom` is not on the buyer's accepted UOM list | error | no |
-| `uom_mismatch` | `uom_pack_conflict` | The description states a pack (for example "12/PK", "box of 100") but `uom` is `EA`; or `uom` is a pack unit but the description says "each" or "single" | warning | yes |
+| `uom_mismatch` | `uom_pack_conflict` | The description states a pack (for example "12/PK", "box of 100", "dozen") but `uom` is `EA`; or `uom` is a pack unit but the description says "each" or "single" | warning | yes |
 | `unspsc_not_accepted` | `unspsc_missing` | `unspsc_code` is blank | error | no |
 | `unspsc_not_accepted` | `unspsc_malformed` | `unspsc_code` is not exactly 8 digits | error | no |
 | `unspsc_not_accepted` | `unspsc_not_on_list` | A well-formed code that is not on the buyer's accepted list. Message: "UNSPSC code 43211503 is not in this buyer's accepted list" | error | no |
-| `description_quality` | `description_hard_to_read` | The description has fewer than 4 words, is all capitals, or uses abbreviations from a known list (for example `BLK`, `BALLPT`, `W/`) | warning | yes |
+| `description_quality` | `description_hard_to_read` | The description has fewer than 3 words, is all capitals, or uses abbreviations: from a known list (for example `BLK`, `BALLPT`, `W/`), or a mixed- or lower-case word of 3+ letters with no vowel (`Ntbk`, `Kbd`), units such as `gsm` and `mm` excepted | warning | yes |
 
 A blank UNSPSC code is reported once, as `unspsc_missing`, not also as a missing required field. A blank UOM is reported as `required_blank`, not also as `uom_not_accepted`.
 
@@ -267,7 +269,7 @@ Every screen has loading, empty and error states.
 
 **US-6.2 (P0)** As a policy owner, I want a metrics page so that I can see whether the catalog and the AI are getting better.
 - The page shows the metrics in section 8, each with its definition, numerator and denominator, the time window (all time, last 30 days, last 7 days; state-based metrics say "current state") and the source.
-- When a denominator is zero, the page shows "no data yet", not 0%. Eval-based metrics show "no data yet" until the eval script (F7) exists.
+- When a denominator is zero, the page shows "no data yet", not 0%. Eval-based metrics (UNSPSC suggestion accuracy, offline false-flag rate) come from the latest held-out test run of the baseline, are labelled "Synthetic eval set" and name the run's date and commit; they show "no data yet" until such a run exists.
 - **AI spend**: paid model calls, outcomes, input and output tokens, estimated cost, the amount charged to the budget, and the budget left, with the date prices were checked.
 - The page is labelled **"Demo data, not real usage"** whenever a catalog was loaded from one of the bundled sample files (matched by file hash) or the events come from the developer's own clicks. Only a database holding real usability sessions, started with `BUYREADY_REAL_USAGE=1`, drops the label.
 
@@ -281,6 +283,14 @@ Every screen has loading, empty and error states.
 **US-7.2 (P0)** As the PM, I want an eval script that reports precision and recall per issue type and UNSPSC suggestion accuracy.
 - One command runs the rules and the configured suggestion provider on the eval catalog and writes `docs/evals.md` with: precision, recall and counts per issue type and rule code; UNSPSC top-1 accuracy at commodity (8-digit) and class (6-digit) level, with **no-match answers counted separately** from right and wrong codes; accuracy by confidence bucket; provider and model name, date and commit hash.
 - The script is deterministic with the baseline provider.
+
+**US-7.3 (P0)** As the PM, I want tuning kept apart from measurement so that the reported numbers aren't fitted to the data.
+- The set is split into a tuning set and a held-out test set before any rule or provider is run on it: each scenario is written twice (variants A and B) and a seeded coin flip per block sends one variant to each set, so peer groups and duplicate pairs never straddle the two.
+- Rules and the baseline are tuned on the tuning set only. The test set is run once; a second test run for the same provider, model and prompt version is refused unless a reason is given, and the reason is recorded.
+- Both sets are reported, separately. Every change made while tuning is logged with the tuning-set failure behind it.
+- A paid provider runs only after its estimated maximum cost is confirmed, and its calls count against the main budget.
+
+*As built:* 237 items (118 tuning, 119 test), `python -m app.evals --split tuning|test`, results in [evals.md](evals.md) and `evals.json`. Description rewrites are not scored yet (planned: they need a human or model judge).
 
 ## 8. Success metrics
 
@@ -324,6 +334,7 @@ These are the bars the MVP should clear on the eval set before the README report
 - Each `error` rule: precision ≥ 0.95 and recall ≥ 0.90.
 - Each `warning` rule: precision ≥ 0.80.
 - UNSPSC suggestion accuracy: no target until the first baseline run. The target will be set relative to the keyword baseline, and the LLM provider must beat it to be worth its cost.
+- *Set after the first baseline test run (2027-01-01):* the keyword baseline got the right 8-digit code for 9 of 13 items with a fitting code and the right "no match" for 6 of 8 items with none ([evals](evals.md)). An LLM provider must beat both on the same held-out set, with no more than 1 code given when none fits, to be worth its cost. On 13 and 8 items, a gain of one or two items is noise.
 
 ## 9. Out of scope for the MVP
 

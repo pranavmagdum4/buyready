@@ -378,6 +378,23 @@ def _weakest(run: dict[str, Any]) -> list[str]:
     return [f"- {text}" for _, text in sorted(scored)[:5]]
 
 
+def _gap_rows(tuning: dict[str, Any] | None, test: dict[str, Any]) -> list[str]:
+    if tuning is None:
+        return ["No tuning run recorded."]
+
+    def cells(run: dict[str, Any]) -> list[str]:
+        po, dq, u = run["rules"]["price_outlier"], run["rules"]["description_hard_to_read"], run["unspsc"]
+        return [_pct(po["tp"], po["tp"] + po["fp"]), _pct(dq["tp"], dq["tp"] + dq["fp"]),
+                _pct(dq["tp"], dq["tp"] + dq["fn"]), _pct(u["top1_8digit"]["correct"], u["top1_8digit"]["of"]),
+                _pct(u["no_match_correct"]["correct"], u["no_match_correct"]["of"])]
+
+    names = ["`price_outlier` precision", "`description_hard_to_read` precision",
+             "`description_hard_to_read` recall", "UNSPSC right 8-digit code", "UNSPSC right \"no match\""]
+    rows = ["| Measure | Tuning set (after tuning) | Test set |", "|---|---|---|"]
+    rows += [f"| {n} | {a} | {b} |" for n, a, b in zip(names, cells(tuning), cells(test))]
+    return rows
+
+
 def _failure_rows(run: dict[str, Any]) -> list[str]:
     rows = ["| Item | Rule | Failure | Description | Label note |", "|---|---|---|---|---|"]
     for f in run["failures"]:
@@ -447,6 +464,10 @@ def render(results: dict[str, Any]) -> str:
                 f"- UNSPSC, keyword baseline: right code for {_pct(u['top1_8digit']['correct'], u['top1_8digit']['of'])} "
                 f"of items with a fitting code, right \"no match\" for "
                 f"{_pct(u['no_match_correct']['correct'], u['no_match_correct']['of'])} of items with none.",
+                "", "### Tuning set against test set", "",
+                "The tuning set was tuned on, so its scores are fitted to it. The gap is how much of the tuning "
+                "did not carry over to new wording.", "",
+                *_gap_rows(tuning, test),
                 "", "### Weakest results", "", *_weakest(test), "", "## Held-out test set", "",
                 *_section(test, "Test set, baseline"), "### Every failure on the test set", "",
                 "Each row is a real miss or false flag from the run above, not a selection.", "",
@@ -471,6 +492,11 @@ def render(results: dict[str, Any]) -> str:
     out += ["## Limits of this eval", "",
             "- Synthetic and small: 237 items, written by the same person who wrote the rules. Real catalogs will "
             "have problems nobody thought to plant.",
+            "- The error rules score 100% because the planted errors are clear-cut (a blank price, an 8-digit code "
+            "that isn't on the list) and there are only 2 to 14 of each. That shows the rules do what they say, "
+            "not that they would find every real problem.",
+            "- The test set is held out but not blind: it was written before tuning, by the person who then tuned. "
+            "No word that appears only in the test set was added while tuning (see the tuning log).",
             "- Labels were written before the rules were run on the set, but by someone who knew the rules. The "
             "hardest cases (\"Ntbk 15.6in i5\", a set of 4 sold as EA) were included because we expected misses.",
             "- Description rewrites are not scored yet (planned): they need a human or model judge.",
@@ -483,10 +509,9 @@ def for_metrics(results: dict[str, Any]) -> dict[str, Any] | None:
     run = latest(results, "test", "baseline")
     if run is None:
         return None
-    dismissible = [c for c in ("duplicate_manufacturer_part", "price_outlier", "uom_pack_conflict",
-                               "description_hard_to_read")]
-    fp = sum(run["rules"][c]["fp"] for c in dismissible)
-    flagged = sum(run["rules"][c]["flagged"] for c in dismissible)
+    warnings = [c for c, m in run["rules"].items() if m["severity"] == "warning"]  # the dismissible rules
+    fp = sum(run["rules"][c]["fp"] for c in warnings)
+    flagged = sum(run["rules"][c]["flagged"] for c in warnings)
     u = run["unspsc"]
     return {"run_at": run["run_at"], "commit": run["commit"], "provider": run["provider"], "model": run["model"],
             "items": run["items"], "unspsc": u, "false_flags": {"fp": fp, "flagged": flagged},
@@ -498,7 +523,7 @@ def for_metrics(results: dict[str, Any]) -> dict[str, Any] | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.evals", description=__doc__.split("\n\n")[0])
-    parser.add_argument("--split", choices=SPLITS, required=True)
+    parser.add_argument("--split", choices=SPLITS)
     parser.add_argument("--label", help="a short note stored with the run, e.g. 'before tuning'")
     parser.add_argument("--rerun-reason", help="required to run the held-out test set a second time")
     parser.add_argument("--confirm-max-cost-usd", help="paid providers only: the estimate you have seen")
@@ -509,6 +534,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.render_only:
         REPORT_MD.write_text(render(results), encoding="utf-8")
         return 0
+    if args.split is None:
+        parser.error("--split is required")
     main_db = None
     provider = suggestions._build(provider_from_env)
     if provider.paid:

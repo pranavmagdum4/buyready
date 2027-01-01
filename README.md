@@ -4,7 +4,7 @@
 
 A supplier uploads a catalog. BuyReady checks its data quality with deterministic rules, suggests UNSPSC categories and cleaner descriptions, applies buying policies (preferred suppliers, spend-threshold approvals), and lets employees search with contracted and preferred items ranked first.
 
-> **Status: in development.** F1 to F6 work end to end (API and UI); F7, the eval set and script, is **Planned**. This README reports no metrics and no accuracy figures until they come from the eval script or from real usability sessions. The metrics page runs, but on the sample catalogs and the developer's own clicks, and says so.
+> **Status: in development.** F1 to F7 work end to end (API, UI and the eval script). The only measured figures in this README come from the eval script on a **synthetic eval set** ([results](docs/evals.md)); there are no real usage figures yet. The metrics page runs, but on the sample catalogs and the developer's own clicks, and says so.
 
 ## The problem
 
@@ -29,7 +29,7 @@ All from real runs of the app on the synthetic catalogs in [`data/`](data/). All
 
 ![Search and request](docs/screenshots/search.png)
 
-**Metrics.** Each metric with its definition, numerator, denominator, window and source, "no data yet" for eval-based metrics, and AI spend with the budget left. The page is labelled **Demo data, not real usage** because the catalogs are the bundled samples and the events are the developer's own clicks.
+**Metrics.** Each metric with its definition, numerator, denominator, window and source, and AI spend with the budget left. The page is labelled **Demo data, not real usage** because the catalogs are the bundled samples and the events are the developer's own clicks. The two eval-based metrics carry a **Synthetic eval set** badge: they come from the held-out eval run, not from these clicks.
 
 ![Metrics](docs/screenshots/metrics.png)
 
@@ -59,11 +59,11 @@ Roles are **simulated**: the selector in the header sets the role sent with each
 |---|---|---|
 | F1 | Catalog CSV ingestion, schema validation, re-upload as a new version, corrected CSV download | Done |
 | F2 | Quality rules with severities, and dismissal of judgment-based flags | Done |
-| F3 | AI suggestions (UNSPSC and description) and a review queue | Done; accuracy not yet measured (F7) |
+| F3 | AI suggestions (UNSPSC and description) and a review queue | Done; baseline UNSPSC accuracy measured on the synthetic eval set; description rewrites not scored yet (planned) |
 | F4 | Guided buying rules: preferred supplier per UNSPSC class, global and per-class thresholds, approval routing, preferred-alternative prompt | Done |
 | F5 | Buyer search across catalogs, contracted and preferred first, with badges, explanations and a request form | Done |
-| F6 | Telemetry, a metrics page and AI spend | Done; eval-based metrics wait for F7 |
-| F7 | Labelled eval set and eval script | Planned |
+| F6 | Telemetry, a metrics page and AI spend | Done |
+| F7 | Labelled synthetic eval set, tuning / held-out split and eval script | Done (baseline only; an LLM eval run is planned) |
 
 ## Metrics
 
@@ -73,11 +73,26 @@ Full definitions are in the [PRD, section 8](docs/prd.md#8-success-metrics).
 - **Inputs:** suggestion acceptance rate, issues by type, preferred or contracted selection rate (and each separately), issues resolved per re-upload, UNSPSC suggestion accuracy
 - **Guardrails:** false-flag rate (offline and online), unreviewed AI changes (must be 0), zero-result search rate
 
-*Results: none yet.* The metrics page computes these from the event log, but the only events so far are from the sample catalogs and the developer's own test clicks, so no number from it is reported here. Eval results will be published in `docs/evals.md` (planned).
+*Usage results: none yet.* The metrics page computes the event-based metrics, but the only events so far are from the sample catalogs and the developer's own test clicks, so no number from them is reported here.
+
+### Eval results (synthetic eval set)
+
+From [`docs/evals.md`](docs/evals.md): the **held-out test set** (119 of 237 invented, hand-labelled items), run once after tuning on the other 118, with the offline keyword baseline (`keyword-baseline-v2`) at commit `ff8a487`. The data is synthetic and small, so each figure shows its count; it shows how the rules behave on planted cases, not on a real catalog.
+
+| Measure | Result | Launch target |
+|---|---|---|
+| Error rules (8 rules, 35 planted errors) | 100% precision and recall for each rule (35/35 found, 0 false flags) | P ≥ 0.95, R ≥ 0.90: met |
+| `duplicate_manufacturer_part` precision | 100% (2/2) | P ≥ 0.80: met |
+| `uom_pack_conflict` precision / recall | 100% (3/3) / 75% (3/4) | P ≥ 0.80: met |
+| `description_hard_to_read` precision / recall | 80% (4/5) / 80% (4/5) | P ≥ 0.80: met, exactly at the bar |
+| `price_outlier` precision / recall | 38% (5/13) / 83% (5/6) | P ≥ 0.80: **missed** |
+| False-flag rate (offline), all warning rules | 39% (9/23) | none set |
+| UNSPSC right 8-digit code, baseline (items with a fitting code) | 69% (9/13); same at 6 digits | none set before this run |
+| UNSPSC right "no match", baseline (items with no fitting code) | 75% (6/8); gave a code for 2 of 8 | none set before this run |
+
+On the tuning set after tuning, the baseline got every UNSPSC item right (12/12 and 8/8). On the test set it got 9/13 and 6/8: the keywords added while tuning didn't cover new wording such as "biro" or "spanner". `price_outlier` flags correctly priced premium items (a workstation laptop, an ultrawide monitor) because it compares prices within a whole UNSPSC class. No LLM has been evaluated on this set yet.
 
 ## Architecture
-
-Dashed boxes are planned.
 
 ```mermaid
 flowchart LR
@@ -104,9 +119,8 @@ flowchart LR
     COST --> DB
     API --> MET[Metrics page]
     MET --> DB
-    EVAL[Eval script] -.-> DB
-    classDef planned stroke-dasharray: 5 5,fill:#f6f7f9
-    class EVAL planned
+    EVAL[Eval script<br/>synthetic labelled set] -->|temporary database| RULES
+    EVAL --> ENR
 ```
 
 Accepting a suggestion stores a correction next to the supplier's original value and re-runs the rules on the whole version, because a new UNSPSC code can change another item's price-outlier peer group.
@@ -188,12 +202,22 @@ Run the tests:
 cd backend && pytest
 ```
 
+Run the evals (free with the baseline; see [data/eval/](data/eval/README.md)):
+
+```bash
+cd backend
+LLM_PROVIDER=baseline python -m app.evals --split tuning   # tune against this one
+LLM_PROVIDER=baseline python -m app.evals --split test     # the held-out set: refused a second time without --rerun-reason
+```
+
+Each run writes `docs/evals.json` and `docs/evals.md`. With a paid provider the script prints the estimated maximum cost and stops; `--confirm-max-cost-usd` runs it, charged to the main database's budget.
+
 Tests use fake providers or the offline baseline, and drop any API key from the environment, so no test can reach a paid API.
 
 ## Known limitations
 
 - **A valid but wrong UNSPSC code is not detected yet.** A code on the accepted list that describes a different product passes every rule. "Possible misclassification" warnings are planned for Next ([roadmap](docs/roadmap.md)).
-- **Price-outlier peer groups are at UNSPSC class level**, so different products in one class are compared. In the sample run, fixing a scanner's UOM put it in the same group as keyboards and mice, and it was flagged. Such flags are dismissible; the false-flag rate will be measured by the evals.
+- **Price-outlier peer groups are at UNSPSC class level**, so different products in one class are compared. In the sample run, fixing a scanner's UOM put it in the same group as keyboards and mice, and it was flagged. On the synthetic eval set its precision is 38% (5/13), below the 0.80 target; five variants tried while tuning did no better. Such flags are dismissible.
 - **LLM confidence is self-reported and uncalibrated**; the baseline's is a keyword match score. Neither is a probability. The queue uses them for sorting only.
 - **Claude Haiku 5.5 was checked live on 5 items only** ([smoke test](docs/live-smoke-test.md), $0.000977). That shows the integration works; it is **not an accuracy result**. Gemini has been tested only against a fake client, and is refused until it has a price.
 - **Cost estimates are deliberately pessimistic** (about 2.5 characters per token, and the full output allowance on every call). Actual cost is recorded per call from reported usage.
@@ -203,7 +227,7 @@ Tests use fake providers or the offline baseline, and drop any API key from the 
 
 ## Data
 
-All catalog data in this repository is **synthetic**: generated for demonstration and evaluation, not taken from any real supplier or buyer. [`data/sample_catalog.csv`](data/sample_catalog.csv) is a 55-row demo catalog (office supplies, IT and MRO) from a fictional distributor, with clean and messy rows. Two more fictional suppliers, [`sample_catalog_harborline.csv`](data/sample_catalog_harborline.csv) and [`sample_catalog_summit.csv`](data/sample_catalog_summit.csv), overlap with it so search shows contracted, preferred and other results together. None of them is the eval set (planned). UNSPSC codes come from a small curated subset of the public UNSPSC code set; see [unspsc.org](https://www.unspsc.org) for the full set and its terms of use.
+All catalog data in this repository is **synthetic**: generated for demonstration and evaluation, not taken from any real supplier or buyer. [`data/sample_catalog.csv`](data/sample_catalog.csv) is a 55-row demo catalog (office supplies, IT and MRO) from a fictional distributor, with clean and messy rows. Two more fictional suppliers, [`sample_catalog_harborline.csv`](data/sample_catalog_harborline.csv) and [`sample_catalog_summit.csv`](data/sample_catalog_summit.csv), overlap with it so search shows contracted, preferred and other results together. None of them is the eval set, which is a separate set of 237 invented items in [`data/eval/`](data/eval/README.md). UNSPSC codes come from a small curated subset of the public UNSPSC code set; see [unspsc.org](https://www.unspsc.org) for the full set and its terms of use.
 
 ## Product documentation
 
@@ -215,4 +239,5 @@ All catalog data in this repository is **synthetic**: generated for demonstratio
 | [Roadmap](docs/roadmap.md) | RICE scoring and Now / Next / Later |
 | [Competitive review](docs/competitive-review.md) | SAP Ariba, Coupa and Zycus, from public docs |
 | [Release notes](docs/release-notes.md) | What has shipped |
+| [Evals](docs/evals.md) | Rules and baseline measured on the synthetic eval set, with every failure |
 | [Usability tests](docs/usability-tests.md) | Template for real sessions (none run yet) |

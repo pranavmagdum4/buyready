@@ -1,7 +1,8 @@
 """Metrics page (PRD F6, section 8). Every number comes from the event log or the current item and issue state.
 
 Each metric carries its definition, numerator, denominator, time window and source. A zero denominator
-gives "no data yet", never 0%. Metrics that need the eval script (F7) say so instead of showing a number.
+gives "no data yet", never 0%. Eval-based metrics come from the held-out test set of the synthetic eval set
+(docs/evals.json, written by `python -m app.evals`) and say so.
 """
 
 from __future__ import annotations
@@ -16,19 +17,21 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from app import costs
+from app import costs, evals
 from app.db import Database
 
 WINDOWS = {"all": ("All time", None), "30d": ("Last 30 days", 30), "7d": ("Last 7 days", 7)}
 CURRENT = "Current state"
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data"
+EVAL_LABEL = "Synthetic eval set"
 
 
 def _sample_hashes() -> dict[str, str]:
     """sha256 of each bundled synthetic catalog, so uploads of them can be recognised as demo data."""
     if not SAMPLE_DIR.is_dir():
         return {}
-    return {hashlib.sha256(p.read_bytes()).hexdigest(): p.name for p in sorted(SAMPLE_DIR.glob("*.csv"))}
+    files = sorted(SAMPLE_DIR.glob("*.csv")) + sorted(SAMPLE_DIR.glob("eval/*.csv"))
+    return {hashlib.sha256(p.read_bytes()).hexdigest(): p.name for p in files}
 
 
 def _ratio(metric_id: str, name: str, group: str, definition: str, numerator: tuple[str, int],
@@ -45,7 +48,25 @@ def _ratio(metric_id: str, name: str, group: str, definition: str, numerator: tu
 def _planned(metric_id: str, name: str, group: str, definition: str) -> dict[str, Any]:
     return {"id": metric_id, "name": name, "group": group, "kind": "planned", "definition": definition,
             "numerator": None, "denominator": None, "value": None,
-            "display": "no data yet: the eval script (F7) is planned", "window": "Eval run", "source": "eval script"}
+            "display": "no data yet: run python -m app.evals --split test", "window": "Eval run",
+            "source": "eval script"}
+
+
+def _eval_run() -> dict[str, Any] | None:
+    """The latest held-out test run on the baseline, or None before one exists."""
+    try:
+        return evals.for_metrics(evals.load_results())
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _of(num: int, den: int) -> str:
+    return f"{num / den:.0%} ({num} of {den})" if den else "no data (0 of 0)"
+
+
+def _eval_window(run: dict[str, Any]) -> str:
+    return (f"{EVAL_LABEL}, held-out test set ({run['items']} items), {run['provider']} / {run['model']}, "
+            f"run {run['run_at'][:10]} at commit {run['commit'] or 'unknown'}")
 
 
 def _events(conn: sqlite3.Connection, event_type: str, since: str | None) -> list[dict[str, Any]]:
@@ -146,9 +167,26 @@ def _inputs(conn: sqlite3.Connection, since: str | None, label: str) -> list[dic
                       "Open issues resolved by a new version ÷ (resolved + remaining), over all re-uploads",
                       ("resolved", resolved), ("resolved + remaining", resolved + remaining), label,
                       "upload events", breakdown=per_version))
-    out.append(_planned("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input",
-                        "Correct top-1 UNSPSC suggestions ÷ labelled items, at 8-digit and 6-digit level, "
-                        "with no-match answers counted separately"))
+    definition = ("Correct top-1 UNSPSC suggestions ÷ labelled items with a fitting code, at 8-digit and 6-digit "
+                  "level, with no-match answers counted separately")
+    run = _eval_run()
+    if run is None:
+        out.append(_planned("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input", definition))
+        return out
+    u = run["unspsc"]
+    out.append(_ratio("unspsc_suggestion_accuracy", "UNSPSC suggestion accuracy", "input", definition,
+                      ("right 8-digit code", u["top1_8digit"]["correct"]),
+                      ("labelled items with a fitting code", u["top1_8digit"]["of"]), _eval_window(run),
+                      "eval script (synthetic data, not usage)", eval_label=EVAL_LABEL, breakdown=[
+                          {"measure": "Right 8-digit code", "result": _of(u["top1_8digit"]["correct"], u["with_code"])},
+                          {"measure": "Right 6-digit class", "result": _of(u["top1_6digit"]["correct"], u["with_code"])},
+                          {"measure": "\"No match\" although a code fits",
+                           "result": _of(u["no_match_when_code_fits"]["count"], u["with_code"])},
+                          {"measure": "Right \"no match\" (no code fits)",
+                           "result": _of(u["no_match_correct"]["correct"], u["no_code_fits"])},
+                          {"measure": "A code although none fits",
+                           "result": _of(u["code_when_none"]["count"], u["no_code_fits"])},
+                      ]))
     return out
 
 
@@ -162,8 +200,7 @@ def _guardrails(conn: sqlite3.Connection, since: str | None, label: str) -> list
                   "issue_dismissed ÷ issue_flagged, for dismissible rules only (issue_flagged is logged once per "
                   "fingerprint)", ("dismissed", len(dismissed)), ("dismissible flags raised", len(flagged)),
                   label, "events"),
-           _planned("false_flag_rate_offline", "False-flag rate (offline)", "guardrail",
-                    "False positives ÷ all flags per rule on the labelled eval set (1 − precision)")]
+           _offline_false_flags()]
 
     accepted_ids = {e["payload"].get("suggestion_id") for e in _events(conn, "suggestion_accepted", None)}
     corrections = conn.execute(
@@ -184,6 +221,19 @@ def _guardrails(conn: sqlite3.Connection, since: str | None, label: str) -> list
                       "Searches with 0 results ÷ all searches", ("zero-result searches", zero),
                       ("searches", len(searches)), label, "events"))
     return out
+
+
+def _offline_false_flags() -> dict[str, Any]:
+    definition = "False flags ÷ all flags raised by the dismissible (warning) rules on the labelled eval set (1 − precision)"
+    run = _eval_run()
+    if run is None:
+        return _planned("false_flag_rate_offline", "False-flag rate (offline)", "guardrail", definition)
+    rows = [{"rule": code, "flags": m["flagged"], "false": m["fp"], "traps_hit": f"{m['near_misses_flagged']}/{m['near_misses']}"}
+            for code, m in run["rules"].items() if m["severity"] == "warning"]
+    return _ratio("false_flag_rate_offline", "False-flag rate (offline)", "guardrail", definition,
+                  ("false flags", run["false_flags"]["fp"]), ("flags raised", run["false_flags"]["flagged"]),
+                  _eval_window(run), "eval script (synthetic data, not usage)", eval_label=EVAL_LABEL,
+                  breakdown=rows)
 
 
 # --- AI spend and data source ----------------------------------------------------------------------
