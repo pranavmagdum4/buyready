@@ -1,0 +1,15 @@
+code,title,is_pack
+EA,Each,no
+BX,Box,yes
+PK,Pack,yes
+CS,Case,yes
+CT,Carton,yes
+DZ,Dozen,yes
+BG,Bag,yes
+RM,Ream,no
+PR,Pair,no
+RL,Roll,no
+ST,Set,no
+KT,Kit,no
+GL,Gallon,no
+BT,Bottle,no

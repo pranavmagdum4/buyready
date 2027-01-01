@@ -52,8 +52,8 @@ Inline editing scores higher than some Now items but waits for Next: re-upload a
 | Feature | Status |
 |---|---|
 | PM artifacts (problem, personas, PRD, roadmap, competitive review) | Done |
-| F1 Catalog ingestion and re-upload versions | Planned |
-| F2 Quality rules | Planned |
+| F1 Catalog ingestion and re-upload versions | API done; UI planned |
+| F2 Quality rules and dismissals | API done; UI planned |
 | F3 AI enrichment + review queue | Planned |
 | F4 Guided buying rules | Planned |
 | F5 Buyer search | Planned |

@@ -23,8 +23,8 @@ BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewe
 
 | # | Feature | Status |
 |---|---|---|
-| F1 | Catalog CSV ingestion, schema validation, and re-upload as a new version | Planned |
-| F2 | Quality rules with severities | Planned |
+| F1 | Catalog CSV ingestion, schema validation, and re-upload as a new version | API done; UI planned |
+| F2 | Quality rules with severities, and dismissal of judgment-based flags | API done; UI planned |
 | F3 | AI enrichment (UNSPSC and description) and a review queue | Planned |
 | F4 | Guided buying rules: preferred suppliers, spend-threshold approval routing | Planned |
 | F5 | Buyer search with contracted and preferred items first | Planned |
@@ -76,6 +76,27 @@ cp ../.env.example ../.env   # optional; the default offline provider needs no k
 uvicorn app.main:app --reload
 # http://127.0.0.1:8000/api/health
 ```
+
+Try it with the template (from `backend/`, with the server running):
+
+```bash
+curl -s http://127.0.0.1:8000/api/template.csv -o template.csv
+curl -s -F "name=My catalog" -F "file=@template.csv" http://127.0.0.1:8000/api/catalogs
+curl -s http://127.0.0.1:8000/api/catalogs/1/issues
+```
+
+Interactive API docs are at `http://127.0.0.1:8000/docs`.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/catalogs` | Upload a CSV as a new catalog (form fields `file`, `name`) |
+| `POST /api/catalogs/{id}/versions` | Re-upload a corrected CSV; returns issues resolved, remaining and new |
+| `GET /api/catalogs/{id}/issues` | Issues for the active version; filter by `issue_type`, `severity`, `status`, `version_id` |
+| `GET /api/catalogs/{id}/items` | Items with their buy-ready status |
+| `POST /api/issues/{id}/dismiss` | Dismiss a judgment-based flag, with `{"reason": "..."}` |
+| `POST /api/versions/{id}/recheck` | Re-run the rules, for example after the accepted lists change |
+| `GET /api/template.csv` | CSV template |
+| `GET /api/events` | Event log |
 
 Run the tests:
 
