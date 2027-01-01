@@ -23,7 +23,7 @@ BuyReady goes from **"here is the error"** to **"here is a proposed fix, reviewe
 
 ## Screenshots
 
-All from a real run of the app with the offline baseline provider on the three synthetic catalogs in [`data/`](data/). No paid API was called for any of them.
+All from real runs of the app on the synthetic catalogs in [`data/`](data/). All but one use the offline baseline provider; the live Haiku screenshot is labelled as such.
 
 **Search and request.** The buyer searches all active catalogs. The contracted item ranks first, then the preferred supplier for the UNSPSC class, then the rest; each result can explain its rank. After switching to the preferred alternative, the request panel shows the server's approval decision before submission: 40 × 12.90 = 516.00 is exactly the class threshold, so it is within policy.
 
@@ -44,6 +44,10 @@ All from a real run of the app with the offline baseline provider on the three s
 **Paid-run confirmation.** What a paid provider asks before running: the item count, the model, the estimated maximum cost and the budget left. This screenshot used the real Claude provider code with an offline stub client, so the estimate is the one the app would confirm, but no API call was made.
 
 ![Paid-run confirmation](docs/screenshots/paid-run-confirm.png)
+
+**Live Claude Haiku 5.5 suggestions** from the one [smoke test](docs/live-smoke-test.md) on 5 named items: 4 suggestions and 1 correct no-match, all left for review. A smoke test, not an accuracy result.
+
+![Review queue with live Haiku suggestions](docs/screenshots/review-queue-haiku-live.png)
 
 [Policies](docs/screenshots/policies.png): preferred suppliers and thresholds, editable only as the policy owner.
 
@@ -144,6 +148,8 @@ Open `http://localhost:5173` and try the full loop:
 - 10 items a run by default. Before running, the review queue shows the item count, the model, the **estimated maximum cost** (every call using its full output allowance) and the budget left, and waits for a yes. The server refuses if its own estimate is higher than what was confirmed.
 - Every call is recorded with input and output tokens and estimated cost, including failed calls that report usage. The totals are on the metrics page.
 - `LLM_BUDGET_USD` (default 0.50) is a running total stored in the database, so it survives restarts. A run stops before any call whose worst case would exceed what's left. A timeout counts at its worst case, because it may still be billed.
+- An authentication failure, a rejected request, an unknown model or a rate limit stops the run after that call, since every later call would fail the same way.
+- A run in another database (a smoke test, an eval) is carried into the main budget with `python -m app.spend <other.db>`; each call is counted once.
 - Prices are in `backend/app/costs.py` with the date they were checked (2027-01-01, from the [Claude pricing page](https://platform.claude.com/docs/en/about-claude/pricing)). A model with no price is refused.
 
 A missing key never breaks an upload: **Generate suggestions** returns a clear error and nothing changes.
@@ -157,7 +163,7 @@ Interactive API docs are at `http://127.0.0.1:8000/docs`.
 | `GET /api/catalogs/{id}/issues` | Issues for the active version; filter by `issue_type`, `severity`, `status`, `version_id` |
 | `GET /api/catalogs/{id}/items` | Items with current values, the supplier's original values for corrected fields, and buy-ready status |
 | `GET /api/catalogs/{id}/export.csv` | Corrected CSV for the active version (accepted fixes applied, formula cells neutralised) |
-| `POST /api/catalogs/{id}/suggestions/preview` | What a run would do: item count, model, estimated maximum cost, budget left. Calls nothing |
+| `POST /api/catalogs/{id}/suggestions/preview` | What a run would do: item count, model, estimated maximum cost, budget left. Calls nothing. Optional `targets: [{"line_number", "kind"}]` limits a run to named lines |
 | `POST /api/catalogs/{id}/suggestions/generate` | Ask the provider for suggestions for flagged items; never repeats a request for unchanged input. Paid providers need `{"confirm_max_cost_usd": "..."}` (428 otherwise) |
 | `GET /api/catalogs/{id}/suggestions` | Review queue; filter by `status` and `kind`, sort by `confidence_desc` or `confidence_asc` |
 | `POST /api/suggestions/{id}/accept` | Apply a suggestion and re-run the rules; 409 if superseded, changed or already decided |
@@ -189,7 +195,7 @@ Tests use fake providers or the offline baseline, and drop any API key from the 
 - **A valid but wrong UNSPSC code is not detected yet.** A code on the accepted list that describes a different product passes every rule. "Possible misclassification" warnings are planned for Next ([roadmap](docs/roadmap.md)).
 - **Price-outlier peer groups are at UNSPSC class level**, so different products in one class are compared. In the sample run, fixing a scanner's UOM put it in the same group as keyboards and mice, and it was flagged. Such flags are dismissible; the false-flag rate will be measured by the evals.
 - **LLM confidence is self-reported and uncalibrated**; the baseline's is a keyword match score. Neither is a probability. The queue uses them for sorting only.
-- **The Claude and Gemini providers are tested only against fake clients**; neither has been run against the live API yet. Gemini is refused until it has a price.
+- **Claude Haiku 5.5 was checked live on 5 items only** ([smoke test](docs/live-smoke-test.md), $0.000977). That shows the integration works; it is **not an accuracy result**. Gemini has been tested only against a fake client, and is refused until it has a price.
 - **Cost estimates are deliberately pessimistic** (about 2.5 characters per token, and the full output allowance on every call). Actual cost is recorded per call from reported usage.
 - **Search is word matching**: every word must match, with plural forms, but no synonyms or typo tolerance.
 - **Thresholds apply per request line**, and a request has one line. Nobody approves a `needs_approval` request; the MVP records the status.

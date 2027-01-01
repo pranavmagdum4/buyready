@@ -279,3 +279,33 @@ def test_factory_builds_claude_on_haiku_by_default(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-placeholder-not-a-key")
     provider = provider_from_env()  # no request is made
     assert provider.model == "claude-haiku-5-5" and provider.fallbacks is False
+
+
+def _status_error(cls, status, message):
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx2.Response(status, request=request)
+    return cls(message, response=response, body={"error": {"type": "x", "message": message}})
+
+
+@pytest.mark.parametrize("cls, status, outcome", [
+    (anthropic.AuthenticationError, 401, "auth_error"),
+    (anthropic.PermissionDeniedError, 403, "auth_error"),
+    (anthropic.BadRequestError, 400, "bad_request"),
+    (anthropic.NotFoundError, 404, "bad_request"),
+    (anthropic.RateLimitError, 429, "rate_limited"),
+])
+def test_claude_errors_that_would_repeat_are_fatal_and_not_billed(cls, status, outcome):
+    error = _status_error(cls, status, "effort is not supported; key sk-ant-api03-SECRET")
+    with pytest.raises(ProviderError) as caught:
+        claude_with(FakeMessages(error=error)).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert (caught.value.fatal, caught.value.outcome, caught.value.billing) == (True, outcome, "none")
+    assert "SECRET" not in str(caught.value)
+    if outcome == "bad_request":
+        assert "effort is not supported" in str(caught.value)       # the API's reason, so it can be fixed
+
+
+def test_claude_server_errors_are_not_fatal():
+    error = _status_error(anthropic.InternalServerError, 500, "overloaded")
+    with pytest.raises(ProviderError) as caught:
+        claude_with(FakeMessages(error=error)).suggest_unspsc(item("Mouse"), OPTIONS)
+    assert caught.value.fatal is False

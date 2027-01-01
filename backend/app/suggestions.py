@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Any
 
 from app import costs
-from app.catalogs import Conflict, NotFound, _sync_issues, current_rows, version_stats
+from app.catalogs import Conflict, InvalidRequest, NotFound, _sync_issues, current_rows, version_stats
 from app.config import RuleConfig
 from app.db import Database
 from app.events import log_event, now_iso
@@ -78,8 +78,12 @@ def _build(provider_factory: Callable[[], SuggestionProvider]) -> SuggestionProv
 
 
 def _plan(db: Database, provider: SuggestionProvider, catalog_id: int, config: RuleConfig,
-          kinds: tuple[str, ...], limit: int | None) -> dict[str, Any]:
-    """Work out what a run would do, without writing anything or calling the provider."""
+          kinds: tuple[str, ...], limit: int | None, only: list[tuple[int, str]] | None = None) -> dict[str, Any]:
+    """Work out what a run would do, without writing anything or calling the provider.
+
+    only: specific (line number, kind) pairs to ask about. Each must be flagged for that kind in the
+    active version; anything else is refused, so a targeted run never asks about more than was named.
+    """
     options = [CodeOption(c, config.unspsc_title(c)) for c in sorted(config.accepted_unspsc)]
     list_hash = hashlib.sha256(json.dumps([[o.code, o.title] for o in options]).encode()).hexdigest()[:16]
     limit = limit or (PAID_DEFAULT_LIMIT if provider.paid else DEFAULT_LIMIT)
@@ -89,6 +93,13 @@ def _plan(db: Database, provider: SuggestionProvider, catalog_id: int, config: R
             raise NotFound(f"Catalog {catalog_id} not found")
         version_id = catalog["active_version_id"]
         targets = _targets(conn, version_id, kinds, provider, list_hash)
+        if only is not None:
+            available = {(t["line_number"], t["kind"]) for t in targets}
+            missing = [pair for pair in only if pair not in available]
+            if missing:
+                raise InvalidRequest("Not flagged for that suggestion type in the active version: "
+                                     + ", ".join(f"line {line} ({kind})" for line, kind in missing))
+            targets = [t for t in targets if (t["line_number"], t["kind"]) in set(only)]
         for t in targets:
             t["action"], t["reuse_from"] = _dedupe(conn, catalog_id, version_id, t)
         budget = costs.budget_status(conn)
@@ -103,33 +114,37 @@ def _plan(db: Database, provider: SuggestionProvider, catalog_id: int, config: R
         "within_budget": estimate <= Decimal(budget["remaining_usd"]),
         "requires_confirmation": provider.paid,
         "prices_checked_on": costs.PRICES_CHECKED_ON if provider.paid else None,
+        "selected": [{"line_number": t["line_number"], "kind": t["kind"], "action": t["action"]} for t in targets]
+        if only is not None else None,
     }
     return {"options": options, "targets": targets, "to_run": to_run, "over_limit": over_limit,
             "estimate": estimate, "preview": preview, "version_id": version_id}
 
 
 def preview(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int, config: RuleConfig,
-            kinds: tuple[str, ...] = KINDS, limit: int | None = None) -> dict[str, Any]:
-    return _plan(db, _build(provider_factory), catalog_id, config, kinds, limit)["preview"]
+            kinds: tuple[str, ...] = KINDS, limit: int | None = None,
+            only: list[tuple[int, str]] | None = None) -> dict[str, Any]:
+    return _plan(db, _build(provider_factory), catalog_id, config, kinds, limit, only)["preview"]
 
 
 def generate(db: Database, provider_factory: Callable[[], SuggestionProvider], catalog_id: int,
              config: RuleConfig, actor: str, kinds: tuple[str, ...] = KINDS, limit: int | None = None,
-             confirm_max_cost_usd: str | None = None) -> dict[str, Any]:
+             confirm_max_cost_usd: str | None = None, only: list[tuple[int, str]] | None = None) -> dict[str, Any]:
     provider = _build(provider_factory)
     if not provider.paid:
-        return _run(db, provider, catalog_id, config, actor, kinds, limit)
+        return _run(db, provider, catalog_id, config, actor, kinds, limit, None, only)
     if not _paid_run.acquire(blocking=False):
         raise Conflict("Another paid suggestion run is in progress")
     try:
-        return _run(db, provider, catalog_id, config, actor, kinds, limit, confirm_max_cost_usd)
+        return _run(db, provider, catalog_id, config, actor, kinds, limit, confirm_max_cost_usd, only)
     finally:
         _paid_run.release()
 
 
 def _run(db: Database, provider: SuggestionProvider, catalog_id: int, config: RuleConfig, actor: str,
-         kinds: tuple[str, ...], limit: int | None, confirm_max_cost_usd: str | None = None) -> dict[str, Any]:
-    plan = _plan(db, provider, catalog_id, config, kinds, limit)
+         kinds: tuple[str, ...], limit: int | None, confirm_max_cost_usd: str | None = None,
+         only: list[tuple[int, str]] | None = None) -> dict[str, Any]:
+    plan = _plan(db, provider, catalog_id, config, kinds, limit, only)
     preview_, version_id, options = plan["preview"], plan["version_id"], plan["options"]
     if provider.paid:
         # The caller must have seen and confirmed an estimate at least as high as this one.
@@ -147,6 +162,7 @@ def _run(db: Database, provider: SuggestionProvider, catalog_id: int, config: Ru
                                "requested": 0, "created": {"pending": 0, "no_match": 0, "invalid": 0},
                                "reused": 0, "skipped": 0, "not_run_over_limit": len(plan["over_limit"]),
                                "not_run_budget": 0, "budget_stopped": False, "errors": [],
+                               "stopped_on_error": None, "not_run_after_error": 0,
                                "estimated_max_cost_usd": preview_["estimated_max_cost_usd"]}
     run_cost = Decimal(0)
     for target in plan["targets"]:
@@ -188,7 +204,12 @@ def _run(db: Database, provider: SuggestionProvider, catalog_id: int, config: Ru
                                                              "model": provider.model, "error": message,
                                                              "outcome": outcome})
             summary["errors"].append({"item_id": target["item_id"], "line_number": target["line_number"],
-                                      "kind": target["kind"], "message": message})
+                                      "kind": target["kind"], "message": message, "outcome": outcome})
+            if isinstance(exc, ProviderError) and exc.fatal:
+                # Bad credentials, a malformed request or a rate limit: the next call would fail too.
+                summary["stopped_on_error"] = message
+                summary["not_run_after_error"] = len(plan["to_run"]) - index - 1
+                break
             continue
 
         # Code decides: validate, then one short write.

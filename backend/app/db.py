@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from contextlib import contextmanager
 from typing import Iterator
 
@@ -152,6 +153,9 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     error TEXT
 );
 
+-- This database's own ID, so spend copied between databases is never counted twice.
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
 -- Guided buying policy (F4). One preferred supplier per UNSPSC class (6 digits).
 CREATE TABLE IF NOT EXISTS preferred_suppliers (
     unspsc_class TEXT PRIMARY KEY,
@@ -208,6 +212,8 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (event_type);
 MIGRATIONS = [
     ("suggestions", "reused_from_id", "INTEGER REFERENCES suggestions(id)"),
     ("catalog_versions", "content_sha256", "TEXT"),
+    # Where a call was first recorded ("<database id>:<row id>"), for calls copied from another database.
+    ("llm_calls", "origin", "TEXT"),
 ]
 
 
@@ -220,6 +226,8 @@ class Database:
                 columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
                 if column not in columns:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_llm_calls_origin ON llm_calls (origin)")
+            conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('db_id', ?)", (uuid.uuid4().hex,))
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:

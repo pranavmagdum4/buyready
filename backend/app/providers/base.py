@@ -24,13 +24,18 @@ class ProviderError(Exception):
 
     billing says what to charge to the budget: "usage" (the response reported tokens), "worst_case"
     (the request may have been processed, for example a timeout) or "none" (rejected before processing).
+
+    fatal=True means every later call would fail the same way (bad credentials, a malformed request, an
+    unknown model, a rate limit), so the run stops instead of trying the next item.
     """
 
-    def __init__(self, message: str, *, usage: Usage | None = None, billing: str = "none", outcome: str = "error"):
+    def __init__(self, message: str, *, usage: Usage | None = None, billing: str = "none", outcome: str = "error",
+                 fatal: bool = False):
         super().__init__(message)
         self.usage = usage
         self.billing = "usage" if usage is not None else billing
         self.outcome = outcome
+        self.fatal = fatal
 
 
 @dataclass(frozen=True)

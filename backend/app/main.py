@@ -22,8 +22,15 @@ class DismissRequest(BaseModel):
     reason: str
 
 
+class TargetItem(BaseModel):
+    line_number: StrictInt = Field(ge=1)
+    kind: str
+
+
 class GenerateRequest(BaseModel):
     kinds: list[str] = Field(default_factory=lambda: list(suggestions.KINDS))
+    # Optional: only these (line, kind) pairs, each of which must be flagged for that kind.
+    targets: list[TargetItem] | None = Field(default=None, min_length=1, max_length=50)
     # Default: 10 items for paid providers, 100 for the free baseline.
     limit: int | None = Field(default=None, ge=1, le=500)
     # Paid providers only: the maximum cost the user saw and confirmed, as a decimal string.
@@ -168,7 +175,19 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
         return Response(text, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
+    def _only(body: GenerateRequest) -> list[tuple[int, str]] | None:
+        if body.targets is None:
+            return None
+        pairs = [(t.line_number, t.kind) for t in body.targets]
+        if any(kind not in suggestions.KINDS for _, kind in pairs):
+            raise HTTPException(400, f"Each target kind must be one of {list(suggestions.KINDS)}")
+        if len(set(pairs)) != len(pairs):
+            raise HTTPException(400, "The same line and kind is listed twice")
+        return pairs
+
     def _kinds(body: GenerateRequest) -> tuple[str, ...]:
+        if body.targets is not None:  # targets decide the kinds
+            return tuple(k for k in suggestions.KINDS if any(t.kind == k for t in body.targets))
         unknown = set(body.kinds) - set(suggestions.KINDS)
         if unknown or not body.kinds:
             raise HTTPException(400, f"kinds must be a non-empty subset of {list(suggestions.KINDS)}")
@@ -178,7 +197,7 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
     def preview_suggestions(catalog_id: int, body: GenerateRequest | None = None) -> dict:
         body = body or GenerateRequest()
         return suggestions.preview(app.state.db, app.state.provider_factory, catalog_id, app.state.rule_config,
-                                   _kinds(body), body.limit)
+                                   _kinds(body), body.limit, _only(body))
 
     @app.post("/api/catalogs/{catalog_id}/suggestions/generate")
     def generate_suggestions(catalog_id: int, body: GenerateRequest | None = None,
@@ -186,7 +205,7 @@ def create_app(db_path: str, rule_config: RuleConfig | None = None, limits: Uplo
         body = body or GenerateRequest()
         return suggestions.generate(app.state.db, app.state.provider_factory, catalog_id, app.state.rule_config,
                                     _role(x_actor_role, "policy_owner"), _kinds(body), body.limit,
-                                    body.confirm_max_cost_usd)
+                                    body.confirm_max_cost_usd, _only(body))
 
     @app.get("/api/catalogs/{catalog_id}/suggestions")
     def get_suggestions(catalog_id: int, status: str | None = "open", kind: str | None = None,

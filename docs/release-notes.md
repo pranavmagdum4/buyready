@@ -41,6 +41,10 @@ BuyReady uses [semantic versioning](https://semver.org). Versions before 1.0 may
 - UI: Search and request, Policies and Metrics screens; paid-run confirmation in the review queue
 - Two more synthetic catalogs, `data/sample_catalog_harborline.csv` (24 rows) and `data/sample_catalog_summit.csv` (21 rows), overlapping with the first
 - 270 automated tests, all with fake providers or the baseline
+- Targeted runs: `targets` on preview and generate limits a run to named (line, kind) pairs, each of which must be flagged
+- A run stops on an error that would repeat (authentication, rejected request, unknown model, rate limit)
+- `python -m app.spend <db>` carries recorded spend from a temporary database into the main one, counting each call once
+- One live smoke test of Claude Haiku 5.5 on 5 items ([results](live-smoke-test.md)): 5 calls, $0.000977, all suggestions left for review. Not an accuracy result
 
 ### Fixed
 - The baseline's "Match score 0.00" no longer shows on no-match cards

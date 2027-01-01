@@ -215,6 +215,12 @@ function RunSummary({ run }) {
           {run.estimated_max_cost_usd}). Budget left ${run.remaining_usd} of ${run.budget_usd}.
         </div>
       )}
+      {run.stopped_on_error && (
+        <div className="tone-bad">
+          Stopped: {run.stopped_on_error}. {run.not_run_after_error} item{run.not_run_after_error === 1 ? " was" : "s were"}{" "}
+          not asked, because every call would fail the same way.
+        </div>
+      )}
       {run.budget_stopped && (
         <div className="tone-bad">
           Stopped before {run.not_run_budget} call{run.not_run_budget === 1 ? "" : "s"}: the next call's worst-case

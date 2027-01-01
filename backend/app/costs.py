@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from dataclasses import dataclass
+from typing import Any
 from decimal import ROUND_UP, Decimal
 
 PRICES_CHECKED_ON = "2027-01-01"
@@ -101,3 +102,41 @@ def spent_usd(conn: sqlite3.Connection) -> Decimal:
 def budget_status(conn: sqlite3.Connection) -> dict[str, str]:
     budget, spent = budget_usd(), spent_usd(conn)
     return {"budget_usd": money(budget), "spent_usd": money(spent), "remaining_usd": money(max(budget - spent, Decimal(0)))}
+
+
+# --- carrying spend between databases -----------------------------------------------------------
+
+_CALL_COLUMNS = ("ts", "kind", "provider", "model", "served_model", "outcome", "billing", "input_tokens",
+                 "output_tokens", "estimated_cost_usd", "worst_case_usd", "counted_usd", "error")
+
+
+def db_id(conn: sqlite3.Connection) -> str:
+    return conn.execute("SELECT value FROM meta WHERE key = 'db_id'").fetchone()[0]
+
+
+def import_calls(source: Any, target: Any) -> dict[str, Any]:
+    """Copy paid-call records from one database into another so the total budget stays correct.
+
+    Used after a run in a temporary database (a smoke test or an eval). Each call keeps its origin, so
+    importing twice, or copying calls back to the database they came from, never counts them twice.
+    Catalog and item references are dropped: they point into the other database.
+    """
+    with source.connect() as src:
+        source_id = db_id(src)
+        rows = [dict(r) for r in src.execute("SELECT * FROM llm_calls ORDER BY id")]
+    imported, skipped, counted = 0, 0, Decimal(0)
+    with target.connect() as dst:
+        target_id = db_id(dst)
+        for row in rows:
+            origin = row["origin"] or f"{source_id}:{row['id']}"
+            if origin.startswith(f"{target_id}:") or dst.execute(
+                    "SELECT 1 FROM llm_calls WHERE origin = ?", (origin,)).fetchone():
+                skipped += 1
+                continue
+            dst.execute(f"INSERT INTO llm_calls ({', '.join(_CALL_COLUMNS)}, origin)"
+                        f" VALUES ({', '.join('?' for _ in _CALL_COLUMNS)}, ?)",
+                        (*[row[c] for c in _CALL_COLUMNS], origin))
+            imported += 1
+            counted += Decimal(row["counted_usd"])
+        status = budget_status(dst)
+    return {"imported": imported, "skipped": skipped, "imported_usd": money(counted), **status}

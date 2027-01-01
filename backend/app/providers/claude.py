@@ -11,6 +11,7 @@ from the environment or from an `ant auth login` profile.
 from __future__ import annotations
 
 import json
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -110,10 +111,15 @@ class ClaudeProvider:
         except anthropic.APITimeoutError:
             # The request may still have been processed and billed: charge the worst case.
             raise ProviderError("Claude request timed out", billing="worst_case", outcome="timeout") from None
-        except anthropic.AuthenticationError:
-            raise ProviderError("Claude authentication failed: check ANTHROPIC_API_KEY or `ant auth login`") from None
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
+            raise ProviderError("Claude authentication failed: check ANTHROPIC_API_KEY or `ant auth login`",
+                                outcome="auth_error", fatal=True) from None
         except anthropic.RateLimitError:
-            raise ProviderError("Claude rate limit reached; try again later") from None
+            raise ProviderError("Claude rate limit reached; try again later", outcome="rate_limited",
+                                fatal=True) from None
+        except (anthropic.BadRequestError, anthropic.NotFoundError, anthropic.UnprocessableEntityError) as exc:
+            raise ProviderError(f"Claude rejected the request ({exc.status_code}): {_api_message(exc)}",
+                                outcome="bad_request", fatal=True) from None
         except anthropic.APIStatusError as exc:
             raise ProviderError(f"Claude API error {exc.status_code}") from None
         except anthropic.APIConnectionError:
@@ -150,3 +156,11 @@ def _usage(response: Any, model: str) -> Usage:
     input_tokens = count("input_tokens") + count("cache_creation_input_tokens") + count("cache_read_input_tokens")
     served = getattr(response, "model", None)
     return Usage(input_tokens, count("output_tokens"), served if isinstance(served, str) and served else model)
+
+
+def _api_message(exc: Any) -> str:
+    """The API's own error message, shortened, with anything that looks like a key removed."""
+    body = getattr(exc, "body", None)
+    message = body.get("error", {}).get("message") if isinstance(body, dict) else None
+    text = str(message or type(exc).__name__)
+    return re.sub(r"sk-ant-\S+", "[redacted]", text)[:200]
